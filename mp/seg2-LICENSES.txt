@@ -1,0 +1,8 @@
+selfie_multiclass_256x256 (MediaPipe Image Segmenter model)
+  Source: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+  Stored as base64 in multiclass.b64.txt
+  License: Apache License 2.0
+  SHA-256 (tflite): c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0
+
+@mediapipe/tasks-vision 1.3.0 (tv/)
+  Source: npm. License: Apache License 2.0 (tv/LICENSE.txt)

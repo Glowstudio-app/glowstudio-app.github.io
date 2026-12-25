@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>seg</title></head><body>
+<script src="selfie_segmentation.js"></script>
+<script>
+{
+/* runs MediaPipe Selfie Segmentation on its own, apart from the face model in the main page */
+const SSF={'selfie_segmentation.binarypb':'ss_graph.wasm','selfie_segmentation.tflite':'ss_model.wasm','selfie_segmentation_landscape.tflite':'ss_land.wasm'};
+let ss=null,ready=null,busy=Promise.resolve();
+function init(){if(!ready){ss=new SelfieSegmentation({locateFile:f=>SSF[f]||f});ss.setOptions({modelSelection:0,selfieMode:false});ready=ss.initialize()}return ready}
+addEventListener('message',ev=>{const d=ev.data||{};if(d.id==null||!d.bmp)return;
+ busy=busy.catch(()=>{}).then(async()=>{try{await init();
+  const res=await new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('model reageert niet')),30000);ss.onResults(r=>{clearTimeout(t);ok(r)});ss.send({image:d.bmp}).catch(e=>{clearTimeout(t);no(e)})});
+  if(!res.segmentationMask)throw new Error('geen masker');const c=document.createElement('canvas');c.width=d.bmp.width;c.height=d.bmp.height;const g=c.getContext('2d');g.drawImage(res.segmentationMask,0,0,c.width,c.height);
+  const im=g.getImageData(0,0,c.width,c.height);parent.postMessage({id:d.id,w:c.width,h:c.height,data:im.data.buffer},'*',[im.data.buffer])}
+ catch(e){parent.postMessage({id:d.id,err:String(e&&e.message||e)},'*')}})});
+parent.postMessage({ssReady:1},'*');
+}
+</script>
+</body></html>
