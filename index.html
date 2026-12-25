@@ -1363,6 +1363,10 @@ $('save').onclick=async()=>{if(!base)return;if(bcPend){clearTimeout(paintT);bcPe
    await DL.save({filename:`glow-studio-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.jpg`,data:blob});toast('✓ Foto opgeslagen',2500);return}
   catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('Even wachten en dan nog eens op Opslaan tikken',3500);return}
    if(c==='host_unavailable')toast('Deze app kan geen bestanden bewaren: open Glow Studio in je browser, of houd de foto ingedrukt',6000)}}
+ /* on its own website (not inside Claude): a normal download, it lands in Downloads and in the gallery */
+ let top=false;try{top=window.top===window}catch(e){}
+ if(top){try{const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92)),d=new Date(),p=n=>String(n).padStart(2,'0'),u=URL.createObjectURL(blob),el=document.createElement('a');
+   el.href=u;el.download=`glow-studio-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.jpg`;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('✓ Foto opgeslagen',2500);return}catch(e){}}
  saveSheet()};
 $('close').onclick=()=>$('modal').classList.remove('on');
 drawTools();drawPanel();
