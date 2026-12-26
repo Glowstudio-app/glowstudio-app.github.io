@@ -4,6 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Glow Studio</title>
+<script>
+/* On its own website (not inside Claude): the first time, the recognition models (about 55 MB) are downloaded once and kept
+   on the phone, with a progress bar; the app waits for them, so the result is the same as in Claude (no half-loaded models) */
+window.GSREADY=(async()=>{
+ let top=false;try{top=window.top===window}catch(e){}
+ if(!top||!('serviceWorker' in navigator)||!window.caches||!window.isSecureContext)return;
+ try{navigator.serviceWorker.register('sw.js')}catch(e){}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ const L=[['mp/face_mesh.js',64913],['mp/face_mesh_solution_packed_assets_loader.js',8928],['mp/face_mesh_solution_simd_wasm_bin.js',330166],['mp/face_mesh_solution_simd_wasm_bin.wasm',6161697],
+  ['mp/fm_assets.wasm',3986256],['mp/fm_graph.wasm',939],['mp/seg.html',1464],['mp/seg2.html',4045],['mp/selfie_segmentation.js',44542],['mp/selfie_segmentation_solution_simd_wasm_bin.js',276493],
+  ['mp/selfie_segmentation_solution_simd_wasm_bin.wasm',5694839],['mp/ss_graph.wasm',362],['mp/ss_land.wasm',249792],['mp/ss_model.wasm',249024],['mp/multiclass.b64.txt',21829116],
+  ['mp/tv/vision_bundle.mjs',155808],['mp/tv/vision_wasm_internal.js',336957],['mp/tv/vision_wasm_internal.wasm',14936533]];
+ let c;try{c=await caches.open('gs-mp-1')}catch(e){return}
+ const abs=p=>new URL(p,location.href).href,miss=[];for(const f of L)if(!(await c.match(abs(f[0]))))miss.push(f);
+ if(!miss.length)return;
+ await new Promise(r=>document.body?r():addEventListener('DOMContentLoaded',r,{once:true}));
+ const ov=document.createElement('div');ov.id='gsload';ov.innerHTML='<div class="gl-box"><div class="gl-t">Glow Studio</div><div class="gl-m" id="glm">Glow Studio wordt klaargezet…<br><small>Dit gebeurt maar één keer</small></div><div class="gl-bar"><i id="glb"></i></div><div class="gl-p" id="glp">0%</div><div class="gl-btns" id="glbtn"></div></div>';
+ const st=document.createElement('style');st.textContent='#gsload{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg,#f4ebe6);color:var(--ink,#2a1f22);padding:24px}.gl-box{width:min(340px,100%);text-align:center}.gl-t{font:32px Italiana,serif;letter-spacing:.04em;margin-bottom:18px}.gl-m{font-size:15px;line-height:1.5}.gl-m small{color:var(--mute,#7d6a6e)}.gl-bar{height:8px;border-radius:8px;background:var(--line,#e3d3cc);overflow:hidden;margin:18px 0 8px}.gl-bar i{display:block;height:100%;width:0;background:var(--acc,#d9877a);transition:width .3s}.gl-p{font-size:13px;color:var(--mute,#7d6a6e)}.gl-btns{display:flex;gap:10px;justify-content:center;margin-top:16px}.gl-btns button{border:1px solid var(--line,#e3d3cc);background:var(--panel,#fffaf7);border-radius:20px;padding:8px 16px}';
+ document.head.appendChild(st);document.body.appendChild(ov);
+ const total=miss.reduce((a,f)=>a+f[1],0);let done=0;const show=()=>{const p=Math.min(100,Math.round(done/total*100));document.getElementById('glb').style.width=p+'%';document.getElementById('glp').textContent=p+'%'};
+ const get=async f=>{for(let t=0;t<3;t++){let got=0;try{const res=await fetch(abs(f[0]),{cache:'no-cache'});if(!res.ok)throw new Error(res.status);
+    const rd=res.body.getReader(),parts=[];for(;;){const {done:d,value}=await rd.read();if(d)break;parts.push(value);got+=value.length;done+=value.length;show()}
+    await c.put(abs(f[0]),new Response(new Blob(parts),{headers:{'Content-Type':res.headers.get('Content-Type')||'application/octet-stream'}}));return}
+   catch(e){done-=got;show();if(t===2)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}};
+ for(;;){try{const q=miss.slice();await Promise.all([0,1,2].map(async()=>{while(q.length)await get(q.shift())}));break}
+  catch(e){done=0;for(let i=miss.length-1;i>=0;i--)if(await c.match(abs(miss[i][0])))miss.splice(i,1);
+   const again=await new Promise(r=>{document.getElementById('glm').innerHTML='Laden lukt nu niet.<br><small>Controleer je internetverbinding.</small>';
+    const b=document.getElementById('glbtn');b.innerHTML='<button id="gla">Opnieuw</button><button id="glg">Toch beginnen</button>';
+    document.getElementById('gla').onclick=()=>r(true);document.getElementById('glg').onclick=()=>r(false)});
+   document.getElementById('glbtn').innerHTML='';if(!again)break;document.getElementById('glm').innerHTML='Glow Studio wordt klaargezet…<br><small>Dit gebeurt maar één keer</small>'}}
+ ov.remove();st.remove()})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1371,7 +1403,7 @@ $('save').onclick=async()=>{if(!base)return;if(bcPend){clearTimeout(paintT);bcPe
 $('close').onclick=()=>$('modal').classList.remove('on');
 drawTools();drawPanel();
 /* start loading the model while the person picks a photo */
-setTimeout(()=>loadMP().catch(()=>{}),300);
+(window.GSREADY||Promise.resolve()).catch(()=>{}).then(()=>setTimeout(()=>loadMP().catch(()=>{}),300));
 }
 </script>
 <style>
