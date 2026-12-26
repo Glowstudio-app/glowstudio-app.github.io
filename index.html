@@ -346,7 +346,7 @@ let HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg(){if(!base||PM||seg
     for(let Y=0;Y<H;Y++){const y=Math.min(h-1,(Y*sc)|0);for(let X=0;X<W;X++){const v=rb[y*w+Math.min(w-1,(X*sc)|0)];if(v>.01)m[Y*W+X]*=1-sm(.01,.2,v)}}}
    window.__isl=cs.filter((c,k)=>drop[k]).length}catch(e){}
   PM=fillHoles(gfOk?m:blur(m,1));DEC=DECn;segC=null;QF=null;segAI='ok'})
- .catch(e=>{if(id===base){segAI='fout';segErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,90)}}).then(()=>{if(id===base){$('busy').classList.remove('on');toast(segAI==='ok'?'✓ Persoon herkend':'Persoon niet herkend · gewone uitsnede wordt gebruikt',segAI==='ok'?2500:5000);drawPanel();drawGuide();schedule()}})}
+ .catch(e=>{if(id===base){segAI='fout';segErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,90)}}).then(()=>{if(id===base){$('busy').classList.remove('on');$('busy').textContent='Bezig…';toast(segAI==='ok'?'✓ Persoon herkend':'Persoon niet herkend · gewone uitsnede wordt gebruikt',segAI==='ok'?2500:5000);drawPanel();drawGuide();schedule()}})}
 function toast(t,ms,fn){const b=$('toast'),h=$('hint'),off=()=>{b.classList.remove('on','act');b.onclick=null;if(h)h.style.visibility=''};b.textContent=t;b.classList.add('on');b.classList.toggle('act',!!fn);b.onclick=fn?e=>{e.stopPropagation();clearTimeout(b._t);off();fn()}:null;if(h)h.style.visibility='hidden';clearTimeout(b._t);b._t=setTimeout(off,ms)}
 async function detect(rect){const id=base;mp=fmReady?'zoeken':'laden';status();
  try{const fs=await runMesh(rect);if(id!==base)return false;if(fs.length){fs[0]=await refine(fs[0]);if(id!==base)return false}
@@ -1375,7 +1375,7 @@ const UMr=UM?UM.slice():null;
  result=ctx.createImageData(W,H);const o=result.data;for(let i=0,j=0;i<n;i++,j+=4){o[j]=R[i];o[j+1]=G[i];o[j+2]=B[i];o[j+3]=255}
  ctx.putImageData(result,0,0);if(BC){BC.out=new Uint8ClampedArray(o);BC.img=new ImageData(new Uint8ClampedArray(o),W,H)}
 }
-function schedule(){if(!base)return;if(S.bg&&smart&&!PM&&segAI==='uit')aiSeg();$('busy').classList.add('on');if(timer)return;timer=setTimeout(()=>{timer=0;try{render()}finally{$('busy').classList.toggle('on',mp==='laden'||mp==='zoeken'||segAI==='bezig')}},40)}
+function schedule(){if(!base)return;if(S.bg&&smart&&!PM&&segAI==='uit')aiSeg();$('busy').textContent=segAI==='bezig'?'Persoon herkennen…':mp==='laden'?'Gezichtsherkenning laden…':mp==='zoeken'?'Gezicht zoeken…':'Bezig…';$('busy').classList.add('on');if(timer)return;timer=setTimeout(()=>{timer=0;try{render()}finally{$('busy').classList.toggle('on',mp==='laden'||mp==='zoeken'||segAI==='bezig')}},40)}
 
 const cmp=$('cmp');
 const showBase=()=>{if(base)ctx.putImageData(base,0,0)},showRes=()=>{if(result)ctx.putImageData(result,0,0)};
@@ -1403,7 +1403,11 @@ $('save').onclick=async()=>{if(!base)return;if(bcPend){clearTimeout(paintT);bcPe
 $('close').onclick=()=>$('modal').classList.remove('on');
 drawTools();drawPanel();
 /* start loading the model while the person picks a photo */
-(window.GSREADY||Promise.resolve()).catch(()=>{}).then(()=>setTimeout(()=>loadMP().catch(()=>{}),300));
+(window.GSREADY||Promise.resolve()).catch(()=>{}).then(()=>setTimeout(()=>{loadMP().catch(()=>{});
+ /* on its own website: warm up both person models while a photo is being chosen, so "Persoon herkennen" is quick */
+ let top=false;try{top=window.top===window}catch(e){}
+ if(top)setTimeout(async()=>{const warm=async(fr)=>{try{if(!fr||base)return;const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);const bmp=await createImageBitmap(c);fr.contentWindow.postMessage({id:-1,bmp},'*',[bmp])}catch(e){}};
+  try{await loadSS();await warm(ssFrame)}catch(e){}try{await loadSSo();await warm(ssFrameO)}catch(e){}},1500)},300));
 }
 </script>
 <style>
