@@ -48,7 +48,7 @@ window.GSREADY=(async()=>{
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;color:inherit}
+button{font:inherit;color:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1397,8 +1397,8 @@ $('save').onclick=async()=>{if(!base)return;if(bcPend){clearTimeout(paintT);bcPe
    if(c==='host_unavailable')toast('Deze app kan geen bestanden bewaren: open Glow Studio in je browser, of houd de foto ingedrukt',6000)}}
  /* on its own website (not inside Claude): a normal download, it lands in Downloads and in the gallery */
  let top=false;try{top=window.top===window}catch(e){}
- if(top){try{const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92)),d=new Date(),p=n=>String(n).padStart(2,'0'),u=URL.createObjectURL(blob),el=document.createElement('a');
-   el.href=u;el.download=`glow-studio-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.jpg`;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('✓ Foto opgeslagen',2500);return}catch(e){}}
+ if(top){try{/* made at once, inside the tap: Chrome then allows every save, not only the first ones */const du=cv.toDataURL('image/jpeg',.92),bs=atob(du.slice(du.indexOf(',')+1)),ua=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)ua[i]=bs.charCodeAt(i);const blob=new Blob([ua],{type:'image/jpeg'}),d=new Date(),p=n=>String(n).padStart(2,'0'),u=URL.createObjectURL(blob),el=document.createElement('a');
+   el.href=u;el.download=`glow-studio-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast('✓ Foto opgeslagen',2500);return}catch(e){}}
  saveSheet()};
 $('close').onclick=()=>$('modal').classList.remove('on');
 drawTools();drawPanel();
