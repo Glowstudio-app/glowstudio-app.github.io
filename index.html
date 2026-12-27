@@ -555,7 +555,7 @@ const pclick=e=>{const c=e.target.closest('.chip,.cat');if(!c)return;const d=c.d
  if(d.l!==undefined){if(tool==='glam')S.contour=S.makeup=+d.l;else S[tool]=+d.l}if(d.bw){if(S.bw&&bwS===d.bw)S.bw=0;else{S.bw=1;bwS=d.bw}}if(d.li!==undefined)S.light=+d.li;if(d.sl!==undefined)S.slim=+d.sl;if(d.c!==undefined)S.contour=+d.c;if(d.m!==undefined)S.makeup=+d.m;
  if(d.lsh!==undefined){lashL=+d.lsh;if(!S.makeup)S.makeup=S.contour=3}if(d.ln){liner=d.ln;if(!S.makeup)S.makeup=S.contour=3}if(d.lc){lipc=d.lc;if(!S.makeup)S.makeup=S.contour=3}if(d.p){preset=d.p;S.bw=0;if(!S.filter)S.filter=3}if(d.br!==undefined){brush=+d.br;if(!brush)unzoom();setTimeout(drawGuide,0)}if(d.wt!==undefined)wtol=+d.wt;if(d.sun!==undefined)sunL=+d.sun;if(d.fu!==undefined)fuse=+d.fu;if(d.cl!==undefined)cloth=+d.cl;if(d.shd!==undefined)shadL=+d.shd;if(d.ce)cleanEdges();if(d.bs!==undefined)bsz=+d.bs;if(d.bclr){UNDO.push(UM);UM=null}if(d.undo&&UNDO.length){UM=UNDO.pop();setTimeout(drawGuide,0)}if(d.mreset){pS=1;pX=pY=0;setTimeout(drawGuide,0)}
  if(d.gs)gsub=d.gs;if(d.fs)fsub=d.fs;if(d.vu)SPOTS.pop();if(d.vc)SPOTS=[];if(d.cat)bcat=d.cat;if(d.flip)bgFlip=1-bgFlip;if(d.sb)sbrush=1-sbrush;if(d.sht!==undefined)shT=+d.sht;if(d.vl!==undefined)veil=+d.vl;if(d.fm!==undefined)fMe=+d.fm;if(d.rim!==undefined)rimC=+d.rim;if(d.sgm!==undefined&&+d.sgm!==segM){segM=+d.sgm;if(ssFrame){ssFrame.remove();ssFrame=null}ssReady=null;PM=null;segC=null;QF=null;LIKE=null;segAI='uit';if(smart)aiSeg()}
- if(d.sc){bgMode=d.sc;if(!S.bg)S.bg=1}if(d.smart){smart=1-smart;if(smart)aiSeg()}if(d.match)match=1-match;if(d.bg){if(d.bg==='foto')$('bgfile').click();else{bgMode=d.bg;if(!S.bg)S.bg=1}}if(d.ph)loadPhoto(d.ph);
+ if(d.sc){bgMode=d.sc;if(!S.bg)S.bg=1}if(d.smart){smart=1-smart;if(smart)aiSeg()}if(d.match)match=1-match;if(d.bg){if(d.bg==='foto')$('bgfile').click();else{bgMode=d.bg;if(!S.bg)S.bg=1;if(d.bg==='vervagen'&&S.bg<3)S.bg=3/* clearly blurred, not just a little */}}if(d.ph)loadPhoto(d.ph);
  if(d.man){manual=true;LMK=null;F=null;drawGuide()}if(d.redo){manual=false;detect();return}
  drawTools();drawPanel();if(!bOnly)schedule()};
 $('panel').onclick=$('quick').onclick=pclick;
@@ -1332,7 +1332,7 @@ const UMr=UM?UM.slice():null;
      vsk(i);R[i]+=t*(dk+(I<0?0:BR[I]*sb)-R[i]);G[i]+=t*(dk+(I<0?0:BG[I]*sb)-G[i]);B[i]+=t*(dk+(I<0?0:BB[I]*sb)-B[i]);continue}
      if(mA[i]<.3)continue;const m=Mb[i],nm=m+(Math.min(1,sm(.15,.95,rho))-m)*wt*sm(.3,.8,mA[i]);if(nm-m<.01)continue;
      if(nm>.995){Mb[i]=1;continue}const f=Math.max(0,Math.min(1,(l-nm*lw)/((1-nm)*(l+1))));R[i]=r*f;G[i]=g*f;B[i]=b*f;Mb[i]=nm}}}}
-  if(tool==='bg'&&(bR||cl||sc2||bgImg)){const fg=new Uint8ClampedArray(n*3),bgc=new Uint8ClampedArray(n*3),kk=bR||sc2?1:k5;
+  if(tool==='bg'&&(bR||cl||sc2||bgImg)){const fg=new Uint8ClampedArray(n*3),bgc=new Uint8ClampedArray(n*3),kk=bR||sc2||cl?1:k5/* a plain colour is the whole colour, at every level */;
    for(let i=0,j=0;i<n;i++,j+=3){const r=R[i],g=G[i],b=B[i],ob=Mb[i]>.5/* was background: what Erbij brings back is the photo itself, not the half-worked colours of the old wall */,vs=!ob&&VSF[i]/* taken for see-through cloth: Erbij brings back how it looked before */;fg[j]=ob?R0[i]:vs?VSR[i]:r;fg[j+1]=ob?G0[i]:vs?VSG[i]:g;fg[j+2]=ob?B0[i]:vs?VSB[i]:b;let tr,tg,tb;
     if(bR){tr=bR[i]*(1-dk);tg=bG[i]*(1-dk);tb=bB[i]*(1-dk)}else if(cl){const x=i%W,y=(i/W)|0,vv=1-.18*Math.min(1,Math.hypot((x-W/2)/W,(y-H/2)/H)*1.6);tr=cl[0]*vv;tg=cl[1]*vv;tb=cl[2]*vv}else if(sc2){tr=BR[i];tg=BG[i];tb=BB[i]}else{const q=i*4;tr=bgImg[q];tg=bgImg[q+1];tb=bgImg[q+2]}
     if(ob&&UM&&UM[i]>.02&&VWALL&&VWALL[i]){fg[j]=tr;fg[j+1]=tg;fg[j+2]=tb}/* wall beside the veil that you painted over: no grey rim of the old wall */
@@ -1346,7 +1346,7 @@ const UMr=UM?UM.slice():null;
   else for(let i=0;i<n;i++){const m=Mb[i];if(sc2&&match&&m<1){const p=1-m;R[i]*=1+(mr-1)*p;G[i]*=1+(mg-1)*p;B[i]*=1+(mb-1)*p}
    if(m<=0)continue;const x=i%W,y=(i/W)|0;let tr,tg,tb;
    if(bR){tr=bR[i]*(1-dk);tg=bG[i]*(1-dk);tb=bB[i]*(1-dk)}else if(cl){const vv=1-.18*Math.min(1,Math.hypot((x-W/2)/W,(y-H/2)/H)*1.6);tr=cl[0]*vv;tg=cl[1]*vv;tb=cl[2]*vv}else if(sc2){tr=BR[i];tg=BG[i];tb=BB[i]}else if(bgImg){const j=i*4;tr=bgImg[j];tg=bgImg[j+1];tb=bgImg[j+2]}else continue;
-   const w=m*(bR||sc2?1:k5);R[i]+=(tr-R[i])*w;G[i]+=(tg-G[i])*w;B[i]+=(tb-B[i])*w}
+   const w=m*(bR||sc2||cl?1:k5);R[i]+=(tr-R[i])*w;G[i]+=(tg-G[i])*w;B[i]+=(tb-B[i])*w}
   /* the light of the background wraps a little around your edges */
   const lite=tool==='bg'&&brush&&brush!==3;
   if(sc2&&fuse&&!moveOn()&&!lite){const fa=[0,.4,.65,.9][fuse],rr=Math.max(4,Math.round(Math.max(W,H)/90));let BLc=scnCache&&BR===scnCache.R?scnCache.bl:null;
