@@ -1321,10 +1321,12 @@ const UMr=UM?UM.slice():null;
      const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8)),wt=z*(rho<.5?1:sm(.35,.15,cd));if(wt<.02)continue;
      if(rho>=.45&&!(HAIR&&HAIR[i]>.3)&&lw>45){/* the veil stays solid where you painted it, but the old wall you saw through it is swapped for the new background:
         a black veil lets through about as much wall light as it shows, so that share of the wall becomes the new background */
-     const t=sm(.45,.95,rho)*wt;if(t<.02)continue;Mb[i]=Math.max(Mb[i],wt*sm(.82,1,rho))/* bare wall you painted over: simply the new background */;
-     const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);if(X<0||Y<0||X>=W||Y>=H)continue;const I=Y*W+X;
-     const cl=v=>v<0?0:v>255?255:v;const qr=Math.min(4,BR[I]/Math.max(8,wr)),qg=Math.min(4,BG[I]/Math.max(8,wg)),qb=Math.min(4,BB[I]/Math.max(8,wb));vsk(i);R[i]=cl(R[i]+t*(r*qr-R[i]));G[i]=cl(G[i]+t*(g*qg-G[i]));B[i]=cl(B[i]+t*(b*qb-B[i]));continue}
-     if(mA[i]<.3)continue;const m=Mb[i],nm=m+(Math.min(1,sm(.15,.95,rho))-m)*wt*sm(.3,.8,mA[i]);if(nm-m<.01)continue;
+     const t=sm(.45,.95,rho)*wt;if(t<.02)continue;
+     /* Erbij means: the cloth comes back, as cloth. The old wall light seen through the black tulle or veil is taken out, so it becomes dark tulle,
+        never grey wall and never a hole again after Klaar */
+     const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);const I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,sb=I<0?0:.3*Math.min(1,rho);
+     vsk(i);R[i]+=t*(r*.15+(I<0?0:BR[I]*sb)-R[i]);G[i]+=t*(g*.15+(I<0?0:BG[I]*sb)-G[i]);B[i]+=t*(b*.15+(I<0?0:BB[I]*sb)-B[i]);continue}
+     continue;const m=Mb[i],nm=m+(Math.min(1,sm(.15,.95,rho))-m)*wt*sm(.3,.8,mA[i]);if(nm-m<.01)continue;
      if(nm>.995){Mb[i]=1;continue}const f=Math.max(0,Math.min(1,(l-nm*lw)/((1-nm)*(l+1))));R[i]=r*f;G[i]=g*f;B[i]=b*f;Mb[i]=nm}}}}
   if(tool==='bg'&&(bR||cl||sc2||bgImg)){const fg=new Uint8ClampedArray(n*3),bgc=new Uint8ClampedArray(n*3),kk=bR||sc2?1:k5;
    for(let i=0,j=0;i<n;i++,j+=3){const r=R[i],g=G[i],b=B[i],ob=Mb[i]>.5/* was background: what Erbij brings back is the photo itself, not the half-worked colours of the old wall */,vs=!ob&&VSF[i]/* taken for see-through cloth: Erbij brings back how it looked before */;fg[j]=ob?R0[i]:vs?VSR[i]:r;fg[j+1]=ob?G0[i]:vs?VSG[i]:g;fg[j+2]=ob?B0[i]:vs?VSB[i]:b;let tr,tg,tb;
