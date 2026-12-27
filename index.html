@@ -170,7 +170,7 @@ const BGS=[['vervagen','Vervagen'],['grijs','Studio grijs','128,132,138'],['zwar
 const SCN=[['bar','Bar jaren 20'],['lounge','Lounge & stad'],['kerst','Kerstsfeer'],['kasteel','Gotisch kasteel']];
 const LIPC=[['eigen','Automatisch'],['nude','Nude','196,128,112'],['roze','Roze','214,104,128'],['rood','Rood','186,30,48'],['bes','Bes','122,32,64']];
 const PHOTOS=[['lounge','Penthouse'],['skyline','Skyline lounge'],['neonsteeg','Neonsteeg'],['neonboog','Neonboog'],['dakterras','Dakterras'],['terrasavond','Terras schemer'],['terrasdag','Terras dag'],['zwembad','Zwembad & zee'],['heide','Heide'],['bergmeer','Bergmeer'],['woestijn','Woestijn'],['burcht','Kasteel'],['kasteelbrug','Kasteelbrug'],['kasteelhof','Kasteelhof'],['ruine','Ruïne'],['sauna','Sauna'],['kerstsalon','Kerstsalon'],['candy','Candy kerst'],['tuinpad','Kasteeltuin'],['kasteelfontein','Kasteel & fontein'],['fontein','Fontein'],['tuinlaan','Tuinlaan'],['parktuin','Parktuin'],['cipressen','Cipressenlaan'],['bloesem','Judasboom'],['designstoel','Designstoel'],['studiowit','Witte studio'],['studiogrijs','Grijze studio'],['studiozwart','Zwarte studio'],['studiorood','Rode studio'],['studiooranje','Oranje studio'],['witteloft','Witte loft'],['bakstenenmuur','Bakstenen muur']];
-let holes=1,lace=1,canopy=1,snip=1,scnZ=1,smart=1,match=1,barY=.7,LIKE=null,scnCache=null,brush=0,bsz=1,UM=null,shT=0,veil=1,fMe=1,lashL=-1,lashEw=99,rimC=1,SPOTS=[],blkA=0,blkB=0,BC=null,bcR=null,bcPend=0,bgEl=null,bgId=0,bgX=0,bgY=0,phZ=1,phSel=null,cloth=0,liner='classic',UNDO=[],pS=1,pX=0,pY=0,mdrag=null;
+let VWALL=null,holes=1,lace=1,canopy=1,snip=1,scnZ=1,smart=1,match=1,barY=.7,LIKE=null,scnCache=null,brush=0,bsz=1,UM=null,shT=0,veil=1,fMe=1,lashL=-1,lashEw=99,rimC=1,SPOTS=[],blkA=0,blkB=0,BC=null,bcR=null,bcPend=0,bgEl=null,bgId=0,bgX=0,bgY=0,phZ=1,phSel=null,cloth=0,liner='classic',UNDO=[],pS=1,pX=0,pY=0,mdrag=null;
 /* you, moved and scaled over a scene or photo background: shown = source*pS + offset (anchored at the bottom middle) */
 const moveOn=()=>!!(S.bg&&placed&&(pS!==1||pX||pY)&&((bgMode==='foto'&&bgEl)||SCN.some(x=>x[0]===bgMode))),mvX=()=>W/2*(1-pS)+pX*W,mvY=()=>H*(1-pS)+pY*H,unmove=p=>moveOn()?[(p[0]-mvX())/pS,(p[1]-mvY())/pS]:p;
 /* MediaPipe state: FACES holds every detected face (478 points each), LMK the one being edited, F its masks */
@@ -1306,8 +1306,8 @@ const UMr=UM?UM.slice():null;
   if(UM)for(let i=0;i<n;i++){const q=UM[i];if(q>.02)Mb[i]*=1-q;else if(q<-.02)Mb[i]+=(1-Mb[i])*Math.min(1,-q*2.5)/* half a stroke of Weg already takes the old background away completely */}
   /* painted back (Erbij) over see-through lace or a veil: the old wall shining through it is not brought back, only the threads;
      only where the cut-out had taken it away, so painting over your own clothes changes nothing */
-  if(UM&&veil&&SG&&sc2&&bgMode!=='vervagen'){let any=0;for(let i=0;i<n;i+=7)if(UM[i]>.05){any=1;break}
-   if(any){const MbA=new Float32Array(n);for(let i=0;i<n;i++)MbA[i]=1-SG[i];const mA=blurD(MbA,W,H,Math.max(3,Math.round(Math.min(W,H)/120))),q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4);
+  VWALL=null;if(UM&&veil&&SG&&sc2&&bgMode!=='vervagen'){let any=0;for(let i=0;i<n;i+=7)if(UM[i]>.05){any=1;break}
+   if(any){VWALL=new Uint8Array(n);const MbA=new Float32Array(n);for(let i=0;i<n;i++)MbA[i]=1-SG[i];const mA=blurD(MbA,W,H,Math.max(3,Math.round(Math.min(W,H)/120))),q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4);
     for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(MbA[i]>.95){oW[j]=1;oR[j]=R0[i];oG[j]=G0[i];oB[j]=B0[i]}}
     const r2=Math.max(3,Math.round(Math.max(w4,h4)/50)),tR=blurD(oR,w4,h4,r2),tG=blurD(oG,w4,h4,r2),tB=blurD(oB,w4,h4,r2),tW=blurD(oW,w4,h4,r2);
     /* only next to dark clothes (a black veil or lace): a white dress painted back on a white wall stays as you painted it */
@@ -1319,14 +1319,15 @@ const UMr=UM?UM.slice():null;
      const z=sm(.02,.12,u)/* the veil right beside you, where the cut-out was unsure, also stays see-through */*(sP[j]>.01?sm(95,65,sL[j]/sP[j]):0);if(z<.02)continue;
      if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
      const wr=tR[j]/k,wg=tG[j]/k,wb=tB[j]/k,lw=lum(wr,wg,wb);if(lw<18)continue;
-     const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b),rho=l/lw;if(rho>1.25)continue;if(r>g*1.15&&r>b*1.25&&l>50)continue;
-     const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8)),wt=z*(rho<.5?1:sm(.35,.15,cd));if(wt<.02)continue;
+     const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b),rho=l/lw;if(r>g*1.15&&r>b*1.25&&l>50)continue;
+     const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8));if(rho>1.25){if(cd<.06&&rho<2){Mb[i]=Math.max(Mb[i],z*sm(.06,.03,cd));VWALL[i]=1}/* the wall itself, a bit lighter right next to you: the new background */;continue}
+     const wt=z*(rho<.5?1:sm(.35,.15,cd));if(wt<.02)continue;
      if(rho>=.45&&!(HAIR&&HAIR[i]>.3)&&lw>45){/* the veil stays solid where you painted it, but the old wall you saw through it is swapped for the new background:
         a black veil lets through about as much wall light as it shows, so that share of the wall becomes the new background */
-     const t=sm(.45,.95,rho)*wt;if(t<.02)continue;{const sd=Math.sqrt(Math.max(0,M2[i]-M1[i]*M1[i]))/(M1[i]+8);if(rho>.7&&sd<.035){Mb[i]=Math.max(Mb[i],wt*sm(.035,.015,sd));if(sd<.015)continue}}/* plain smooth wall next to the veil, no threads: the new background */
+     const t=sm(.45,.95,rho)*wt;if(t<.02)continue;{const sd=Math.sqrt(Math.max(0,M2[i]-M1[i]*M1[i]))/(M1[i]+8);const bw=Math.max(rho>.7?sm(.035,.015,sd):0,sm(.82,.92,rho)*sm(.06,.035,cd)*sm(.07,.04,sd));if(bw>.02){Mb[i]=Math.max(Mb[i],wt*bw);VWALL[i]=1;if(bw>.9)continue}}/* plain smooth wall next to the veil, no threads: the new background */
      /* Erbij means: the cloth comes back, as cloth. The old wall light seen through the black tulle or veil is taken out, so it becomes dark tulle,
         never grey wall and never a hole again after Klaar */
-     const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);const I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,sb=I<0?0:.55*Math.min(1,rho),dk=l*.08;
+     const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);const I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,ww=sm(.85,1.05,rho)/* as light as the bare wall: nothing of the veil there */,sb=I<0?0:Math.min(1,rho)*(.7+.3*ww),dk=l*.05*(1-ww);
      /* the veil lets the new background through as much as it let the old wall through, a little darker so the cloth stays visible; no tint of the old wall */
      vsk(i);R[i]+=t*(dk+(I<0?0:BR[I]*sb)-R[i]);G[i]+=t*(dk+(I<0?0:BG[I]*sb)-G[i]);B[i]+=t*(dk+(I<0?0:BB[I]*sb)-B[i]);continue}
      continue;const m=Mb[i],nm=m+(Math.min(1,sm(.15,.95,rho))-m)*wt*sm(.3,.8,mA[i]);if(nm-m<.01)continue;
@@ -1334,6 +1335,7 @@ const UMr=UM?UM.slice():null;
   if(tool==='bg'&&(bR||cl||sc2||bgImg)){const fg=new Uint8ClampedArray(n*3),bgc=new Uint8ClampedArray(n*3),kk=bR||sc2?1:k5;
    for(let i=0,j=0;i<n;i++,j+=3){const r=R[i],g=G[i],b=B[i],ob=Mb[i]>.5/* was background: what Erbij brings back is the photo itself, not the half-worked colours of the old wall */,vs=!ob&&VSF[i]/* taken for see-through cloth: Erbij brings back how it looked before */;fg[j]=ob?R0[i]:vs?VSR[i]:r;fg[j+1]=ob?G0[i]:vs?VSG[i]:g;fg[j+2]=ob?B0[i]:vs?VSB[i]:b;let tr,tg,tb;
     if(bR){tr=bR[i]*(1-dk);tg=bG[i]*(1-dk);tb=bB[i]*(1-dk)}else if(cl){const x=i%W,y=(i/W)|0,vv=1-.18*Math.min(1,Math.hypot((x-W/2)/W,(y-H/2)/H)*1.6);tr=cl[0]*vv;tg=cl[1]*vv;tb=cl[2]*vv}else if(sc2){tr=BR[i];tg=BG[i];tb=BB[i]}else{const q=i*4;tr=bgImg[q];tg=bgImg[q+1];tb=bgImg[q+2]}
+    if(ob&&UM&&UM[i]>.02&&VWALL&&VWALL[i]){fg[j]=tr;fg[j+1]=tg;fg[j+2]=tb}/* wall beside the veil that you painted over: no grey rim of the old wall */
     bgc[j]=r+(tr-r)*kk;bgc[j+1]=g+(tg-g)*kk;bgc[j+2]=b+(tb-b)*kk}
    BC={fg,bg:bgc,UMr,mv:moveOn()?[mvX(),mvY(),pS]:null}}
   if(sc2&&moveOn()){const A=new Float32Array(n);for(let i=0;i<n;i++){const p=1-Mb[i];A[i]=p;if(match&&p>0){R[i]*=1+(mr-1)*p;G[i]*=1+(mg-1)*p;B[i]*=1+(mb-1)*p}}
