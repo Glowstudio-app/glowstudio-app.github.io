@@ -1313,19 +1313,22 @@ const UMr=UM?UM.slice():null;
     /* only next to dark clothes (a black veil or lace): a white dress painted back on a white wall stays as you painted it */
     const pL=new Float32Array(n4),pW=new Float32Array(n4);for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(MbA[i]<.3){const r=R0[i],g=G0[i],bb=B0[i],l=lum(r,g,bb);if(r>g*1.06&&r-bb>.2*l&&l>50)continue/* your skin does not count: next to your face a black veil is still dark */;if(HAIR&&HAIR[i]>.3)continue/* nor your hair: dark hair next to a white dress does not make it a black veil */;pW[j]=1;pL[j]=l}}
     const rp=Math.max(3,Math.round(e.rx*2.5/q)),sL=blurD(pL,w4,h4,rp),sP=blurD(pW,w4,h4,rp);
-    for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const u=UM[i];if(!(u>.02)||mA[i]<.08)continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=tW[j];if(k<.02)continue;
-     const z=sm(.02,.12,u)*sm(.08,.35,mA[i])/* the veil right beside you, where the cut-out was unsure, also stays see-through */*(sP[j]>.01?sm(95,65,sL[j]/sP[j]):0);if(z<.02)continue;
+    /* how much fine texture there is: tulle and lace have threads and folds, a painted wall is smooth */
+    const L1=new Float32Array(n),L2=new Float32Array(n);for(let i=0;i<n;i++){const l=lum(R0[i],G0[i],B0[i]);L1[i]=l;L2[i]=l*l}const tx=Math.max(2,Math.round(Math.min(W,H)/400)),M1=blurD(L1,W,H,tx),M2=blurD(L2,W,H,tx);
+    for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const u=UM[i];if(!(u>.02))continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=tW[j];if(k<.02)continue;
+     const z=sm(.02,.12,u)/* the veil right beside you, where the cut-out was unsure, also stays see-through */*(sP[j]>.01?sm(95,65,sL[j]/sP[j]):0);if(z<.02)continue;
      if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
      const wr=tR[j]/k,wg=tG[j]/k,wb=tB[j]/k,lw=lum(wr,wg,wb);if(lw<18)continue;
      const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b),rho=l/lw;if(rho>1.25)continue;if(r>g*1.15&&r>b*1.25&&l>50)continue;
      const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8)),wt=z*(rho<.5?1:sm(.35,.15,cd));if(wt<.02)continue;
      if(rho>=.45&&!(HAIR&&HAIR[i]>.3)&&lw>45){/* the veil stays solid where you painted it, but the old wall you saw through it is swapped for the new background:
         a black veil lets through about as much wall light as it shows, so that share of the wall becomes the new background */
-     const t=sm(.45,.95,rho)*wt;if(t<.02)continue;
+     const t=sm(.45,.95,rho)*wt;if(t<.02)continue;{const sd=Math.sqrt(Math.max(0,M2[i]-M1[i]*M1[i]))/(M1[i]+8);if(rho>.7&&sd<.035){Mb[i]=Math.max(Mb[i],wt*sm(.035,.015,sd));if(sd<.015)continue}}/* plain smooth wall next to the veil, no threads: the new background */
      /* Erbij means: the cloth comes back, as cloth. The old wall light seen through the black tulle or veil is taken out, so it becomes dark tulle,
         never grey wall and never a hole again after Klaar */
-     const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);const I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,sb=I<0?0:.3*Math.min(1,rho);
-     vsk(i);R[i]+=t*(r*.15+(I<0?0:BR[I]*sb)-R[i]);G[i]+=t*(g*.15+(I<0?0:BG[I]*sb)-G[i]);B[i]+=t*(b*.15+(I<0?0:BB[I]*sb)-B[i]);continue}
+     const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);const I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,sb=I<0?0:.55*Math.min(1,rho),dk=l*.08;
+     /* the veil lets the new background through as much as it let the old wall through, a little darker so the cloth stays visible; no tint of the old wall */
+     vsk(i);R[i]+=t*(dk+(I<0?0:BR[I]*sb)-R[i]);G[i]+=t*(dk+(I<0?0:BG[I]*sb)-G[i]);B[i]+=t*(dk+(I<0?0:BB[I]*sb)-B[i]);continue}
      continue;const m=Mb[i],nm=m+(Math.min(1,sm(.15,.95,rho))-m)*wt*sm(.3,.8,mA[i]);if(nm-m<.01)continue;
      if(nm>.995){Mb[i]=1;continue}const f=Math.max(0,Math.min(1,(l-nm*lw)/((1-nm)*(l+1))));R[i]=r*f;G[i]=g*f;B[i]=b*f;Mb[i]=nm}}}}
   if(tool==='bg'&&(bR||cl||sc2||bgImg)){const fg=new Uint8ClampedArray(n*3),bgc=new Uint8ClampedArray(n*3),kk=bR||sc2?1:k5;
