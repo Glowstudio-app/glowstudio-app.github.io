@@ -170,6 +170,8 @@ const BGS=[['vervagen','Vervagen'],['grijs','Studio grijs','128,132,138'],['zwar
 const SCN=[['bar','Bar jaren 20'],['lounge','Lounge & stad'],['kerst','Kerstsfeer'],['kasteel','Gotisch kasteel']];
 const LIPC=[['eigen','Automatisch'],['nude','Nude','196,128,112'],['roze','Roze','214,104,128'],['rood','Rood','186,30,48'],['bes','Bes','122,32,64']];
 const PHOTOS=[['lounge','Penthouse'],['skyline','Skyline lounge'],['neonsteeg','Neonsteeg'],['neonboog','Neonboog'],['dakterras','Dakterras'],['terrasavond','Terras schemer'],['terrasdag','Terras dag'],['rooftopbar','Rooftop bar'],['zonsondergang','Dakterras zonsondergang'],['zomerterras','Zomerterras'],['mediterraan','Mediterraan terras'],['artdeco','Art deco terras'],['balzaal','Balzaal'],['zwembad','Zwembad & zee'],['heide','Heide'],['bergmeer','Bergmeer'],['woestijn','Woestijn'],['burcht','Kasteel'],['kasteelbrug','Kasteelbrug'],['kasteelhof','Kasteelhof'],['ruine','Ruïne'],['sauna','Sauna'],['kerstsalon','Kerstsalon'],['candy','Candy kerst'],['tuinpad','Kasteeltuin'],['kasteelfontein','Kasteel & fontein'],['fontein','Fontein'],['tuinlaan','Tuinlaan'],['parktuin','Parktuin'],['cipressen','Cipressenlaan'],['bloesem','Judasboom'],['designstoel','Designstoel'],['studiowit','Witte studio'],['studiogrijs','Grijze studio'],['studiozwart','Zwarte studio'],['studiorood','Rode studio'],['studiooranje','Oranje studio'],['witteloft','Witte loft'],['bakstenenmuur','Bakstenen muur']];
+/* free without a subscription (the subscription itself is not built yet): the studio colours, the white loft and two new terraces; all other backgrounds are paid */
+const FREE_BG=['studiowit','studiogrijs','studiozwart','studiorood','studiooranje','witteloft','zonsondergang','mediterraan'];
 let VWALL=null,holes=1,lace=1,canopy=1,snip=1,scnZ=1,smart=1,match=1,barY=.7,LIKE=null,scnCache=null,brush=0,bsz=1,UM=null,shT=0,veil=1,fMe=1,lashL=-1,lashEw=99,rimC=1,SPOTS=[],blkA=0,blkB=0,BC=null,bcR=null,bcPend=0,bgEl=null,bgId=0,bgX=0,bgY=0,phZ=1,phSel=null,cloth=0,liner='classic',UNDO=[],pS=1,pX=0,pY=0,mdrag=null;
 /* you, moved and scaled over a scene or photo background: shown = source*pS + offset (anchored at the bottom middle) */
 const moveOn=()=>!!(S.bg&&placed&&(pS!==1||pX||pY)&&((bgMode==='foto'&&bgEl)||SCN.some(x=>x[0]===bgMode))),mvX=()=>W/2*(1-pS)+pX*W,mvY=()=>H*(1-pS)+pY*H,unmove=p=>moveOn()?[(p[0]-mvX())/pS,(p[1]-mvY())/pS]:p;
@@ -1109,7 +1111,7 @@ const UMr=UM?UM.slice():null;
     const cd=Math.hypot(r/l-wr/lw,g/l-wg/lw,b/l-wb/lw),ct=dk?.25:.14;return sm(ct,ct*.55,cd)*sm(.36,.5,rho)*sm(1.45,1.25,rho)*sm(21,27,l)};
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const j=y*w4+x,i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q);if(Mb[i]>.6)continue;
     if(F){const lx=Math.min(W-1,x*q)-F.x0,ly=Math.min(H-1,y*q)-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
-    if(TX[j]>4)continue;if(e.L(Math.min(W-1,x*q),Math.min(H-1,y*q))[1]<1.6)continue;if(hc(j,i)>.5)C[j]=1}
+    if(TX[j]>4)continue;if(e.L(Math.min(W-1,x*q),Math.min(H-1,y*q))[1]<1.6)continue;{const k=bW[j];if(PM&&k>.02&&PM[i]>.85&&lum(bR[j]/k,bG[j]/k,bB[j]/k)>212)continue/* a near-white wall: white clothes the recognition sees as you (a white bikini) stay */}if(hc(j,i)>.5)C[j]=1}
    /* only whole patches of a fair size count, and never a big part of you */
    const lab=new Int32Array(n4).fill(-1),st=[];let pa=0;for(let j=0;j<n4;j++){const i=Math.min(H-1,((j/w4)|0)*q)*W+Math.min(W-1,(j%w4)*q);if(Mb[i]<.5)pa++}
    const amin=Math.max(12,Math.round((e.rx*.35/q)**2)),amax=pa*.12,keep=new Uint8Array(n4);
