@@ -506,7 +506,7 @@ function drawQuick(){let h='';
  else if(tool==='bg'){const geen=`<button class="chip" data-l="0" aria-pressed="${!S.bg}">Geen</button>`;
   /* one row: the kind of background, then the few options as chips that switch with each tap */
   {const on=isScene()&&S.bg,cy=(a,t,p)=>`<button class="chip" ${a} aria-pressed="${p}">${t}</button>`;
-   h+=`<div class="row cats">`+[['foto',"Foto's"],['sfeer','Sfeer'],['effen','Effen']].map(([k,n])=>`<button class="cat" data-cat="${k}" aria-pressed="${bcat===k}">${n}</button>`).join('')
+   h+=`<div class="row cats">`+[['foto',"Foto's"],['effen','Effen']].map(([k,n])=>`<button class="cat" data-cat="${k}" aria-pressed="${bcat===k}">${n}</button>`).join('')
    +(on?cy(`data-br="${brush===3?0:3}"`,brush===3?'Vinger: jezelf':'Vinger: achtergrond',brush===3)+((pS!==1||pX||pY)?`<button class="chip" data-mreset="1">Jezelf terug</button>`:'')
     +cy(`data-shd="${(shadL+1)%4}"`,'Voetschaduw: '+['uit','zacht','midden','sterk'][shadL],!!shadL)
     +cy(`data-sht="${1-shT}"`,'Oude schaduw: '+(shT?'mee':'weg'),!!shT)
