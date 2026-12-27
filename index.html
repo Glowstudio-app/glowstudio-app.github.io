@@ -16,8 +16,8 @@ window.GSREADY=(async()=>{
   ['mp/fm_assets.wasm',3986256],['mp/fm_graph.wasm',939],['mp/seg.html',1464],['mp/seg2.html',4045],['mp/selfie_segmentation.js',44542],['mp/selfie_segmentation_solution_simd_wasm_bin.js',276493],
   ['mp/selfie_segmentation_solution_simd_wasm_bin.wasm',5694839],['mp/ss_graph.wasm',362],['mp/ss_land.wasm',249792],['mp/ss_model.wasm',249024],['mp/multiclass.b64.txt',21829116],
   ['mp/tv/vision_bundle.mjs',155808],['mp/tv/vision_wasm_internal.js',336957],['mp/tv/vision_wasm_internal.wasm',14936533]];
- let c;try{c=await caches.open('gs-mp-1')}catch(e){return}
- const abs=p=>new URL(p,location.href).href,miss=[];for(const f of L)if(!(await c.match(abs(f[0]))))miss.push(f);
+ let c;try{c=await caches.open('gs-mp-2')}catch(e){return}
+ const abs=p=>new URL(p,location.href).href,miss=[];for(const f of L){const r=await c.match(abs(f[0]));if(!r||r.headers.get('X-GS-Len')!==String(f[1])){if(r)await c.delete(abs(f[0]));miss.push(f)}}
  if(!miss.length)return;
  await new Promise(r=>document.body?r():addEventListener('DOMContentLoaded',r,{once:true}));
  const ov=document.createElement('div');ov.id='gsload';ov.innerHTML='<div class="gl-box"><div class="gl-t">Glow Studio</div><div class="gl-m" id="glm">Glow Studio wordt klaargezet…<br><small>Dit gebeurt maar één keer</small></div><div class="gl-bar"><i id="glb"></i></div><div class="gl-p" id="glp">0%</div><div class="gl-btns" id="glbtn"></div></div>';
@@ -26,7 +26,7 @@ window.GSREADY=(async()=>{
  const total=miss.reduce((a,f)=>a+f[1],0);let done=0;const show=()=>{const p=Math.min(100,Math.round(done/total*100));document.getElementById('glb').style.width=p+'%';document.getElementById('glp').textContent=p+'%'};
  const get=async f=>{for(let t=0;t<3;t++){let got=0;try{const res=await fetch(abs(f[0]),{cache:'no-cache'});if(!res.ok)throw new Error(res.status);
     const rd=res.body.getReader(),parts=[];for(;;){const {done:d,value}=await rd.read();if(d)break;parts.push(value);got+=value.length;done+=value.length;show()}
-    await c.put(abs(f[0]),new Response(new Blob(parts),{headers:{'Content-Type':res.headers.get('Content-Type')||'application/octet-stream'}}));return}
+    const bl=new Blob(parts);if(bl.size!==f[1])throw new Error('onvolledig');await c.put(abs(f[0]),new Response(bl,{headers:{'Content-Type':res.headers.get('Content-Type')||'application/octet-stream','X-GS-Len':String(bl.size)}}));return}
    catch(e){done-=got;show();if(t===2)throw e;await new Promise(r=>setTimeout(r,1500*(t+1)))}}};
  for(;;){try{const q=miss.slice();await Promise.all([0,1,2].map(async()=>{while(q.length)await get(q.shift())}));break}
   catch(e){done=0;for(let i=miss.length-1;i>=0;i--)if(await c.match(abs(miss[i][0])))miss.splice(i,1);
@@ -350,7 +350,7 @@ let HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg(){if(!base||PM||seg
 function toast(t,ms,fn){const b=$('toast'),h=$('hint'),off=()=>{b.classList.remove('on','act');b.onclick=null;if(h)h.style.visibility=''};b.textContent=t;b.classList.add('on');b.classList.toggle('act',!!fn);b.onclick=fn?e=>{e.stopPropagation();clearTimeout(b._t);off();fn()}:null;if(h)h.style.visibility='hidden';clearTimeout(b._t);b._t=setTimeout(off,ms)}
 async function detect(rect){const id=base;mp=fmReady?'zoeken':'laden';status();
  try{const fs=await runMesh(rect);if(id!==base)return false;if(fs.length){fs[0]=await refine(fs[0]);if(id!==base)return false}
-  if(fs.length){if(rect)FACES=FACES.filter(f=>Math.hypot(f.c[0]-fs[0].c[0],f.c[1]-fs[0].c[1])>fs[0].fw*.3).concat(fs);else FACES=fs;useFace(rect?fs[0]:FACES[0]);mp='ok'}else if(!LMK){mp='geen';if(!rect)toast('Geen gezicht gevonden · tik bij Glam op je neus',6000)}
+  if(fs.length){if(rect)FACES=FACES.filter(f=>Math.hypot(f.c[0]-fs[0].c[0],f.c[1]-fs[0].c[1])>fs[0].fw*.3).concat(fs);else FACES=fs;useFace(rect?fs[0]:FACES[0]);mp='ok';toast('✓ Gezicht herkend',2500)}else if(!LMK)mp='geen';
   status();return fs.length>0}
  catch(e){if(id===base){mp='fout';fmErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,80);if(!rect)toast('Gezicht herkennen lukte niet ('+fmErr+')',9000);status()}return false}}
 let fmErr='';
@@ -563,7 +563,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Imag
  const n=W*H;R0=new Float32Array(n);G0=new Float32Array(n);B0=new Float32Array(n);
  for(let i=0,j=0;i<n;i++,j+=4){R0[i]=base.data[j];G0[i]=base.data[j+1];B0[i]=base.data[j+2]}
  focus={x:.5,y:.38,s:1,a:0,r:1.3};eyeA=null;zoom=null;placed=false;LIKE=null;scnCache=null;UM=null;UNDO=[];SPOTS=[];SEGM=null;QF=null;bgp=null;PM=null;DEC=null;segAI='uit';pS=1;pX=pY=0;brush=0;FACES=[];LMK=null;F=null;manual=false;
- $('empty').hidden=true;cv.hidden=false;ov.hidden=false;URL.revokeObjectURL(img.src);fitCv();sizeOv();drawPanel();drawGuide();schedule();detect().then(ok=>{if(!ok&&mp!=='fout')autoFind()}).then(()=>{if(smart)aiSeg()})};
+ $('empty').hidden=true;cv.hidden=false;ov.hidden=false;URL.revokeObjectURL(img.src);fitCv();sizeOv();drawPanel();drawGuide();schedule();detect().then(ok=>{if(!ok&&mp!=='fout')autoFind().then(()=>{if(!LMK&&mp==='geen')toast('Geen gezicht gevonden · tik bij Glam op je neus',6000)})}).then(()=>{if(smart)aiSeg()})};
  img.src=URL.createObjectURL(f);e.target.value=''};
 
 /* photo backgrounds (built-in or your own): kept as a canvas, placed with zoom and position in getScene */
