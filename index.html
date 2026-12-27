@@ -15,7 +15,7 @@ window.GSREADY=(async()=>{
  const L=[['mp/face_mesh.js',64913],['mp/face_mesh_solution_packed_assets_loader.js',8928],['mp/face_mesh_solution_simd_wasm_bin.js',330166],['mp/face_mesh_solution_simd_wasm_bin.wasm',6161697],
   ['mp/fm_assets.wasm',3986256],['mp/fm_graph.wasm',939],['mp/seg.html',1464],['mp/seg2.html',4045],['mp/selfie_segmentation.js',44542],['mp/selfie_segmentation_solution_simd_wasm_bin.js',276493],
   ['mp/selfie_segmentation_solution_simd_wasm_bin.wasm',5694839],['mp/ss_graph.wasm',362],['mp/ss_land.wasm',249792],['mp/ss_model.wasm',249024],['mp/multiclass.b64.txt',21829116],
-  ['mp/tv/vision_bundle.mjs',155808],['mp/tv/vision_wasm_internal.js',336957],['mp/tv/vision_wasm_internal.wasm',14936533]];
+  ['mp/tv/vision_bundle.mjs',155808],['mp/tv/vision_wasm_internal.js',336957],['mp/tv/vision_wasm_internal.wasm',14936533],['mp/face_landmarker.task',3758596],['mp/seg1.html',2361],['mp/selfie_segmenter.tflite',249537]];
  let c;try{c=await caches.open('gs-mp-2')}catch(e){return}
  const abs=p=>new URL(p,location.href).href,miss=[];for(const f of L){const r=await c.match(abs(f[0]));if(!r||r.headers.get('X-GS-Len')!==String(f[1])){if(r)await c.delete(abs(f[0]));miss.push(f)}}
  if(!miss.length)return;
@@ -195,7 +195,15 @@ const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,3
  BRR=[46,53,52,65,55,107,66,105,63,70],BRL=[276,283,282,295,285,336,296,334,293,300],UPR=[33,246,161,160,159,158,157,173,133],UPL=[263,466,388,387,386,385,384,398,362];
 const MPF={'face_mesh.binarypb':'fm_graph.wasm','face_mesh_solution_packed_assets.data':'fm_assets.wasm'};
 let fm=null,fmReady=null,fmCb=null,queue=Promise.resolve();
+/* on its own website (not inside Claude) the face model and the older person model run on the processor (CPU),
+   with MediaPipe Tasks: on some phones Chrome runs the older graphics-chip versions differently and finds no face */
+let WEBCPU=false;try{WEBCPU=window.top===window}catch(e){}
+function loadFL(){return (async()=>{const tv=await import('./mp/tv/vision_bundle.mjs'),base=new URL('mp/tv/',location.href).href;
+ const lm=await tv.FaceLandmarker.createFromOptions({wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:base+'vision_wasm_internal.wasm'},{
+  baseOptions:{modelAssetPath:new URL('mp/face_landmarker.task',location.href).href,delegate:'CPU'},runningMode:'IMAGE',numFaces:4,minFaceDetectionConfidence:.4,minFacePresenceConfidence:.4,minTrackingConfidence:.4});
+ let cb=null;return{onResults(f){cb=f},setOptions(){},initialize:async()=>{},reset(){},send:async({image})=>{const r=lm.detect(image);if(cb)cb({multiFaceLandmarks:r.faceLandmarks||[]})}}})()}
 function loadMP(){if(fmReady)return fmReady;
+ if(WEBCPU){fmReady=loadFL().then(f=>{fm=f;fm.onResults(r=>{const c=fmCb;fmCb=null;if(c)c(r)})});fmReady.catch(()=>{fmReady=null});return fmReady}
  fmReady=new Promise((ok,no)=>{if(window.FaceMesh)return ok();const s=document.createElement('script');s.src='mp/face_mesh.js';s.onload=ok;s.onerror=()=>no(new Error('script'));document.head.appendChild(s)})
   .then(async()=>{fm=new FaceMesh({locateFile:f=>'mp/'+(MPF[f]||f)});fm.setOptions({maxNumFaces:4,refineLandmarks:true,minDetectionConfidence:.4,minTrackingConfidence:.4});fm.onResults(r=>{const c=fmCb;fmCb=null;if(c)c(r)});await fm.initialize()});
  fmReady.catch(()=>{fmReady=null});return fmReady}
@@ -234,7 +242,7 @@ function loadSS(){if(ssReady)return ssReady;
  ssReady.catch(()=>{ssReady=null;if(ssFrame){ssFrame.remove();ssFrame=null}});return ssReady}
 /* the older person model as a second opinion: it keeps things you hold (a lace umbrella, a fan) that the new model drops */
 let ssFrameO=null,ssReadyO=null;function loadSSo(){if(ssReadyO)return ssReadyO;
- ssReadyO=new Promise((ok,no)=>{const f=document.createElement('iframe');f.src='mp/seg.html';f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none;border:0';
+ ssReadyO=new Promise((ok,no)=>{const f=document.createElement('iframe');f.src=WEBCPU?'mp/seg1.html':'mp/seg.html';f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none;border:0';
   const t=setTimeout(()=>no(new Error('laden duurt te lang')),30000);
   addEventListener('message',ev=>{if(ev.source!==f.contentWindow)return;const d=ev.data||{};if(d.ssReady){clearTimeout(t);ok()}else if(d.id!=null&&ssCbs[d.id]){const c=ssCbs[d.id];delete ssCbs[d.id];c(d)}});
   document.body.appendChild(f);ssFrameO=f});
