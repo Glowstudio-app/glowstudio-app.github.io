@@ -1327,10 +1327,10 @@ const UMr=UM?UM.slice():null;
      const t=sm(.45,.95,rho)*wt;if(t<.02)continue;{const sd=Math.sqrt(Math.max(0,M2[i]-M1[i]*M1[i]))/(M1[i]+8);const bw=Math.max(rho>.7?sm(.035,.015,sd):0,sm(.82,.92,rho)*sm(.06,.035,cd)*sm(.07,.04,sd));if(bw>.02){Mb[i]=Math.max(Mb[i],wt*bw);VWALL[i]=1;if(bw>.9)continue}}/* plain smooth wall next to the veil, no threads: the new background */
      /* Erbij means: the cloth comes back, as cloth. The old wall light seen through the black tulle or veil is taken out, so it becomes dark tulle,
         never grey wall and never a hole again after Klaar */
-     const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);const I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,ww=sm(.85,1.05,rho)/* as light as the bare wall: nothing of the veil there */,sb=I<0?0:Math.min(1,rho)*(.7+.3*ww),dk=l*.05*(1-ww);
+     const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);const I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,ww=sm(.85,1.05,rho)/* as light as the bare wall: nothing of the veil there */,sb=I<0?0:Math.min(1,rho)*(.85+.15*ww),dk=l*.03*(1-ww);
      /* the veil lets the new background through as much as it let the old wall through, a little darker so the cloth stays visible; no tint of the old wall */
      vsk(i);R[i]+=t*(dk+(I<0?0:BR[I]*sb)-R[i]);G[i]+=t*(dk+(I<0?0:BG[I]*sb)-G[i]);B[i]+=t*(dk+(I<0?0:BB[I]*sb)-B[i]);continue}
-     continue;const m=Mb[i],nm=m+(Math.min(1,sm(.15,.95,rho))-m)*wt*sm(.3,.8,mA[i]);if(nm-m<.01)continue;
+     if(mA[i]<.3)continue;const m=Mb[i],nm=m+(Math.min(1,sm(.15,.95,rho))-m)*wt*sm(.3,.8,mA[i]);if(nm-m<.01)continue;
      if(nm>.995){Mb[i]=1;continue}const f=Math.max(0,Math.min(1,(l-nm*lw)/((1-nm)*(l+1))));R[i]=r*f;G[i]=g*f;B[i]=b*f;Mb[i]=nm}}}}
   if(tool==='bg'&&(bR||cl||sc2||bgImg)){const fg=new Uint8ClampedArray(n*3),bgc=new Uint8ClampedArray(n*3),kk=bR||sc2?1:k5;
    for(let i=0,j=0;i<n;i++,j+=3){const r=R[i],g=G[i],b=B[i],ob=Mb[i]>.5/* was background: what Erbij brings back is the photo itself, not the half-worked colours of the old wall */,vs=!ob&&VSF[i]/* taken for see-through cloth: Erbij brings back how it looked before */;fg[j]=ob?R0[i]:vs?VSR[i]:r;fg[j+1]=ob?G0[i]:vs?VSG[i]:g;fg[j+2]=ob?B0[i]:vs?VSB[i]:b;let tr,tg,tb;
