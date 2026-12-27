@@ -350,9 +350,10 @@ let HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg(){if(!base||PM||seg
 function toast(t,ms,fn){const b=$('toast'),h=$('hint'),off=()=>{b.classList.remove('on','act');b.onclick=null;if(h)h.style.visibility=''};b.textContent=t;b.classList.add('on');b.classList.toggle('act',!!fn);b.onclick=fn?e=>{e.stopPropagation();clearTimeout(b._t);off();fn()}:null;if(h)h.style.visibility='hidden';clearTimeout(b._t);b._t=setTimeout(off,ms)}
 async function detect(rect){const id=base;mp=fmReady?'zoeken':'laden';status();
  try{const fs=await runMesh(rect);if(id!==base)return false;if(fs.length){fs[0]=await refine(fs[0]);if(id!==base)return false}
-  if(fs.length){if(rect)FACES=FACES.filter(f=>Math.hypot(f.c[0]-fs[0].c[0],f.c[1]-fs[0].c[1])>fs[0].fw*.3).concat(fs);else FACES=fs;useFace(rect?fs[0]:FACES[0]);mp='ok'}else if(!LMK)mp='geen';
+  if(fs.length){if(rect)FACES=FACES.filter(f=>Math.hypot(f.c[0]-fs[0].c[0],f.c[1]-fs[0].c[1])>fs[0].fw*.3).concat(fs);else FACES=fs;useFace(rect?fs[0]:FACES[0]);mp='ok'}else if(!LMK){mp='geen';if(!rect)toast('Geen gezicht gevonden · tik bij Glam op je neus',6000)}
   status();return fs.length>0}
- catch(e){if(id===base){mp='fout';status()}return false}}
+ catch(e){if(id===base){mp='fout';fmErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,80);if(!rect)toast('Gezicht herkennen lukte niet ('+fmErr+')',9000);status()}return false}}
+let fmErr='';
 function status(){$('busy').textContent=mp==='laden'?'Gezichtsherkenning laden…':mp==='zoeken'?'Gezicht zoeken…':'Bezig…';$('busy').classList.toggle('on',mp==='laden'||mp==='zoeken');drawTools();drawPanel();drawGuide()}
 let guideUntil=0;
 function useFace(f){guideUntil=0/* the white face lines are not shown any more: the photo stays clean */;setTimeout(drawGuide,2600);LMK=f.P;manual=false;zoom=null;applyZoom();eyeA=null;fitFocus();buildFace();schedule()}
@@ -465,7 +466,7 @@ function faceSec(){
  if(!base)return'';
  if(mp==='laden'||mp==='zoeken')return`<div class="sub fstat"><span class="dot spin"></span><span>${mp==='laden'?'Gezichtsherkenning laden… (eenmalig, een paar seconden)':'Gezicht zoeken…'}</span></div>`;
  if(LMK)return`<div class="sub fstat ok"><span class="dot"></span><span><b>Gezicht herkend</b> · 478 punten${FACES.length>1?` · ${FACES.length} gezichten, tik op een ander gezicht om te wisselen`:''}</span></div><div class="row" style="margin-top:8px"><button class="chip" data-man="1">Zelf plaatsen</button></div>`;
- let h=`<div class="sub">`+(mp==='geen'&&!manual?`<div class="fstat"><span class="dot"></span><span>Geen gezicht gevonden. <b>Tik op je neus</b>, dan zoekt de app daar opnieuw.</span></div>`:mp==='fout'?`<div class="fstat"><span class="dot"></span><span>Automatische herkenning kon niet laden. Je kunt je gezicht zelf plaatsen.</span></div>`:'');
+ let h=`<div class="sub">`+(mp==='geen'&&!manual?`<div class="fstat"><span class="dot"></span><span>Geen gezicht gevonden. <b>Tik op je neus</b>, dan zoekt de app daar opnieuw.</span></div>`:mp==='fout'?`<div class="fstat"><span class="dot"></span><span>Automatische herkenning kon niet laden${fmErr?' ('+fmErr+')':''}. Je kunt je gezicht zelf plaatsen.</span></div>`:'');
  h+=`<p class="ptitle sub">Zelf plaatsen</p><p class="note" style="margin:0">${placed?'':'<b>Tik eerst één keer op je neus.</b> '}Sleep daarna de twee witte rondjes met je vinger op je pupillen. Met de schuifjes stel je nog fijn af.</p>
  <label class="note" for="fs">Grootte</label><input type="range" id="fs" min="0.2" max="3" step="0.02" value="${focus.s}">
  <label class="note" for="fa">Kanteling</label><input type="range" id="fa" min="-45" max="45" step="1" value="${Math.round(focus.a*180/Math.PI)}">`;
@@ -1410,9 +1411,7 @@ drawTools();drawPanel();
 /* start loading the model while the person picks a photo */
 (window.GSREADY||Promise.resolve()).catch(()=>{}).then(()=>setTimeout(()=>{loadMP().catch(()=>{});
  /* on its own website: warm up both person models while a photo is being chosen, so "Persoon herkennen" is quick */
- let top=false;try{top=window.top===window}catch(e){}
- if(top)setTimeout(async()=>{const warm=async(fr)=>{try{if(!fr||base)return;const c=document.createElement('canvas');c.width=c.height=64;c.getContext('2d').fillRect(0,0,64,64);const bmp=await createImageBitmap(c);fr.contentWindow.postMessage({id:-1,bmp},'*',[bmp])}catch(e){}};
-  try{await loadSS();await warm(ssFrame)}catch(e){}},1500)},300));
+ let top=false;try{top=window.top===window}catch(e){}},300));
 }
 </script>
 <style>
