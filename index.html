@@ -1313,6 +1313,8 @@ const UMr=UM?UM.slice():null;
      if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
      Mb[i]=m+(1-m)*sm(lo,lo+.15,BF[i])*Math.min(1,WZ[j]*6)}}}}
   /* black lace held above you (a parasol, a lace hat): through its little holes you see the new background, not the old grey wall */
+  /* the colour of your own skirt (far below your face): what you paint back there becomes tulle in that colour */
+  const SKC=(()=>{if(!F||!SG)return null;let a=0,b=0,c=0,k=0;for(let y=Math.min(H,Math.max(0,Math.round(F.y0+F.h*2.9)));y<H;y+=3)for(let i=y*W;i<y*W+W;i+=3)if(SG[i]>.95&&Mb[i]<.1&&lum(R0[i],G0[i],B0[i])<60){a+=R[i];b+=G[i];c+=B[i];k++}return k>200?[a/k,b/k,c/k,lum(a/k,b/k,c/k)]:null})();
   const CN=new Float32Array(n)/* where the lace of a parasol was worked out: painting over it with Erbij keeps that, no dark bands */;
   if(canopy&&sc2&&bgMode!=='vervagen'){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4),pL=new Float32Array(n4),pW=new Float32Array(n4);
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(Mb[i]>.95){oW[j]=1;oR[j]=R0[i];oG[j]=G0[i];oB[j]=B0[i]}else if(Mb[i]<.5){pW[j]=1;pL[j]=lum(R0[i],G0[i],B0[i])}}
@@ -1347,6 +1349,9 @@ const UMr=UM?UM.slice():null;
     for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const u=UM[i];if(!(u>.02)||CN[i]>.3)continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=tW[j];if(k<.02)continue;
      const z=sm(.02,.12,u)/* the veil right beside you, where the cut-out was unsure, also stays see-through */*(sP[j]>.01?sm(95,65,sL[j]/sP[j]):0);if(z<.02)continue;
      if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
+     const kz=SKC?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0;
+     if(kz>.5){const sh=Math.max(1-sm(.5,.9,SG[i]),sm(1,1.7,lum(R[i],G[i],B[i])/(SKC[3]*1.3+6)),sm(1.2,1.7,((B[i]+4)/(R[i]+4))/((SKC[2]+4)/(SKC[0]+4))))/* cloth that was already cut out well stays as it is */,w=kz*z*sh;if(w>.02){const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y),I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,l=lum(R0[i],G0[i],B0[i]),
+       th=I<0?0:.38*sm(22,60,l),q=(.5*Math.min(l,SKC[3]*1.5)+.5*SKC[3])/(SKC[3]+1)*(1-th*.5);vsk(i);R[i]+=w*(SKC[0]*q+(I<0?0:BR[I]*th)-R[i]);G[i]+=w*(SKC[1]*q+(I<0?0:BG[I]*th)-G[i]);B[i]+=w*(SKC[2]*q+(I<0?0:BB[I]*th)-B[i])}continue}
      const wr=tR[j]/k,wg=tG[j]/k,wb=tB[j]/k,lw=lum(wr,wg,wb);if(lw<18)continue;
      const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b),rho=l/lw;if(r>g*1.15&&r>b*1.25&&l>50)continue;const sk=F?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0/* far below your face: a wide skirt; what you paint back there stays cloth, it is never swapped for the new background again */;if(sk>.02){const v=l*.78,w=sk*z;R[i]+=w*(v-R[i]);G[i]+=w*(v-G[i]);B[i]+=w*(v*1.04-B[i])}/* and it loses the tint of the old wall: dark neutral cloth */if(SG[i]>.8&&r>g*1.06&&r-b>.2*l&&l>60)continue/* your skin under the veil stays skin, also on a wall as beige as skin */;
      const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8));if(rho>1.25){if(cd<.06&&rho<2&&sk<.5){Mb[i]=Math.max(Mb[i],z*sm(.06,.03,cd));VWALL[i]=1}/* the wall itself, a bit lighter right next to you: the new background */;continue}
@@ -1365,7 +1370,7 @@ const UMr=UM?UM.slice():null;
      if(nm>.995){Mb[i]=1;continue}const f=Math.max(0,Math.min(1,(l-nm*lw)/((1-nm)*(l+1))));R[i]=r*f;G[i]=g*f;B[i]=b*f;Mb[i]=nm}}}}
   if(tool==='bg'&&(bR||cl||sc2||bgImg)){const vpS=(()=>{if(!F||!VTG||VTG.length!==n)return false;const yl=F.y0+F.h*2.2;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;return c>=e.rx*e.rx*1.8})()/* a photo with a veil (and a wide tulle skirt): only there */,fg=new Uint8ClampedArray(n*3),bgc=new Uint8ClampedArray(n*3),kk=bR||sc2||cl?1:k5/* a plain colour is the whole colour, at every level */;
    for(let i=0,j=0;i<n;i++,j+=3){const r=R[i],g=G[i],b=B[i],ob=Mb[i]>.5/* was background: what Erbij brings back is the photo itself, not the half-worked colours of the old wall */,vs=!ob&&VSF[i]/* taken for see-through cloth: Erbij brings back how it looked before */;fg[j]=ob?R0[i]:vs?VSR[i]:r;fg[j+1]=ob?G0[i]:vs?VSG[i]:g;fg[j+2]=ob?B0[i]:vs?VSB[i]:b;let tr,tg,tb;
-    {const y=(i/W)|0,sk=vpS&&F?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0;if(sk>.02){const l0=lum(fg[j],fg[j+1],fg[j+2]),w=sk*sm(35,70,l0);if(w>.02){const tb0=bR?[bR[i],bG[i],bB[i]]:sc2?[BR[i],BG[i],BB[i]]:null;if(tb0)for(let c=0;c<3;c++)fg[j+c]+=w*(tb0[c]*.7-fg[j+c])}}}/* far below your face (a wide skirt): light old floor or wall you paint over shows as it will after Klaar, not white */
+    {const y=(i/W)|0,sk=vpS&&F?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0;if(sk>.02){const l0=lum(fg[j],fg[j+1],fg[j+2]),w=sk*sm(35,70,l0);if(w>.02){const tb0=bR?[bR[i],bG[i],bB[i]]:sc2?[BR[i],BG[i],BB[i]]:null;if(tb0)for(let c=0;c<3;c++)fg[j+c]+=w*(tb0[c]*(SKC?.38:.7)+(SKC?SKC[c]*.8:0)-fg[j+c])}}}/* far below your face (a wide skirt): light old floor or wall you paint over shows as it will after Klaar, not white */
     if(bR){tr=bR[i]*(1-dk);tg=bG[i]*(1-dk);tb=bB[i]*(1-dk)}else if(cl){const x=i%W,y=(i/W)|0,vv=1-.18*Math.min(1,Math.hypot((x-W/2)/W,(y-H/2)/H)*1.6);tr=cl[0]*vv;tg=cl[1]*vv;tb=cl[2]*vv}else if(sc2){tr=BR[i];tg=BG[i];tb=BB[i]}else{const q=i*4;tr=bgImg[q];tg=bgImg[q+1];tb=bgImg[q+2]}
     if(ob&&UM&&UM[i]>.02&&VWALL&&VWALL[i]){fg[j]=tr;fg[j+1]=tg;fg[j+2]=tb}/* wall beside the veil that you painted over: no grey rim of the old wall */
     bgc[j]=r+(tr-r)*kk;bgc[j+1]=g+(tg-g)*kk;bgc[j+2]=b+(tb-b)*kk}
@@ -1386,6 +1391,27 @@ const UMr=UM?UM.slice():null;
     for(let y=Math.max(0,yt|0),i=y*W;y<yb&&y<H;y++)for(let x=0;x<W;x++,i++){const m=Mb[i];if(m<.02||m>.985)continue;const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&FO[ly*F.w+lx]>.05)continue;
      let k=.35*(1-sm(.88,.97,MB[i]))*(1-sm(75,120,lum(R0[i],G0[i],B0[i])))*sm(.15,.4,Z[i])*sm(yt,yt+F.h*.25,y)*(1-sm(yl,yb,y))*(1-sm(.02,.12,CB[i]))*(HAIR?1-sm(.3,.6,HAIR[i]):1);if(UM&&UM[i]<0)k*=1-Math.min(1,-UM[i]*2);if(k<.02)continue;
      const nm=m*(1-k),o=1-nm,dk=12;R[i]=(R[i]*(1-m)+dk*(m-nm))/o;G[i]=(G[i]*(1-m)+dk*(m-nm))/o;B[i]=(B[i]*(1-m)+dk*1.1*(m-nm))/o;Mb[i]=nm;vsk(i)}}}
+  /* a lace parasol: its metal ribs and pole are lighter than the old wall, its tulle ruffle hardly darker; both were taken for wall. Bring them back: the ribs as they are in the photo, the ruffle as thin black tulle */
+  if(canopy&&sc2&&F&&bgMode!=='vervagen'){let c=0;for(let i=0;i<n;i++)if(CN[i]>.5)c++;
+   if(c>e.rx*e.rx*4){const yb=Math.min(H,Math.round(F.y0+F.h*.75)),C1=new Float32Array(n);let ub=0;for(let i=0;i<yb*W;i++)if(CN[i]>.5)C1[i]=1;
+    const NR=blurD(C1,W,H,Math.max(3,Math.round(e.rx*.3))),NW=blurD(C1,W,H,Math.max(4,Math.round(e.rx*.55))),L1=new Float32Array(n);for(let i=0;i<n;i++)L1[i]=lum(R0[i],G0[i],B0[i]);const Ls=blurD(L1,W,H,1),LW=blurD(L1,W,H,2);
+    const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),oL=new Float32Array(w4*h4),oW=new Float32Array(w4*h4),hL=new Float32Array(w4*h4),hW=new Float32Array(w4*h4);
+    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(NW[i]<.004&&Mb[i]>.97){oW[j]=1;oL[j]=L1[i]}if(CN[i]>.5&&Mb[i]>.9){hW[j]=1;hL[j]=L1[i]}}
+    const rr=Math.max(4,Math.round(e.rx*.6/q)),bL=blurD(oL,w4,h4,rr),bW=blurD(oW,w4,h4,rr),gL=blurD(hL,w4,h4,rr),gW=blurD(hW,w4,h4,rr);
+    /* threads: thin lines darker than what is around them, a few together; then the shape they enclose */
+    const LM=blurD(L1,W,H,Math.max(3,Math.round(e.rx*.09))),TH=new Float32Array(n),T0=new Float32Array(n);for(let i=0;i<yb*W;i++)if(NW[i]>.01)TH[i]=sm(.035,.11,(LM[i]-Ls[i])/(LM[i]+4));
+    for(let i=0;i<n;i++)T0[i]=TH[i]>.35?1:0;const TD=blurD(T0,W,H,4),SO=new Uint8Array(n);for(let i=0;i<yb*W;i++){if(TD[i]<.12)TH[i]=0;SO[i]=(NW[i]>.01&&(TH[i]>.35||Mb[i]<.35||CN[i]>.5))?1:0}
+    const FN=i=>TH[i]>0?sm(.04,.3,(LM[i]-L1[i])/(LM[i]+4)):0;
+    const DT=(M,inv)=>{const d=new Float32Array(n);for(let i=0;i<n;i++)d[i]=(!!M[i])!==inv?0:1e6;for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){let v=d[i];if(x)v=Math.min(v,d[i-1]+1);if(y){v=Math.min(v,d[i-W]+1);if(x)v=Math.min(v,d[i-W-1]+1.41);if(x<W-1)v=Math.min(v,d[i-W+1]+1.41)}d[i]=v}
+     for(let y=H-1,i=n-1;y>=0;y--)for(let x=W-1;x>=0;x--,i--){let v=d[i];if(x<W-1)v=Math.min(v,d[i+1]+1);if(y<H-1){v=Math.min(v,d[i+W]+1);if(x<W-1)v=Math.min(v,d[i+W+1]+1.41);if(x)v=Math.min(v,d[i+W-1]+1.41)}d[i]=v}return d},
+     rc=e.rx*.24,D1=DT(SO,false),DL=new Uint8Array(n);for(let i=0;i<n;i++)DL[i]=D1[i]<=rc?1:0;const D2=DT(DL,true),CL=new Uint8Array(n),DO=new Float32Array(n);for(let i=0;i<n;i++){DO[i]=Math.max(0,D2[i]-rc);CL[i]=DO[i]>0?1:0}
+    for(let y=0,i=0;y<yb;y++)for(let x=0;x<W;x++,i++){if(NW[i]<.01)continue;const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.02)continue;if(HAIR&&HAIR[i]>.3)continue;const [eu,ev]=e.L(x,y);if(Math.hypot(eu,ev)<1.45||(R0[i]>G0[i]*1.06&&R0[i]-B0[i]>.22*L1[i]))continue/* never your face, forehead or skin */;
+     const j=Math.min(h4-1,(y/q)|0)*w4+Math.min(w4-1,(x/q)|0),er=UM&&UM[i]<0?1-Math.min(1,-UM[i]*2):1;
+     /* ribs and pole */
+     if(gW[j]>.01){const lh=gL[j]/gW[j],r=R0[i]*.9,g=G0[i]*.9,b=B0[i]*.9,a=sm(1.14,1.34,Math.max(L1[i],.96*L1[i-1],.96*L1[i+1],i>=W?.96*L1[i-W]:0,.96*L1[i+W])/lh)*sm(e.rx*.2,e.rx*.45,DO[i])*er;if(a>.02){const m=Mb[i],nm=Math.min(m,1-a);R[i]+=(r-R[i])*a;G[i]+=(g-G[i])*a;B[i]+=(b-B[i])*a;Mb[i]=nm;vsk(i);if(a>.4)continue}}
+     /* ruffle around the edge: its threads, and a thin tint inside them */
+     if(CL[i]&&NR[i]<.46){const a=Math.max(FN(i)*.85,.3*sm(0,3,DO[i]))*er*(1-sm(.3,.44,NR[i]))*(1-sm(F.y0-F.h*.02,F.y0+F.h*.14,y));const m=Mb[i],nm=Math.min(m,1-a);if(m-nm<.01)continue;
+      const o=1-nm,dk=14;R[i]=(R[i]*(1-m)+dk*(m-nm))/o;G[i]=(G[i]*(1-m)+dk*(m-nm))/o;B[i]=(B[i]*(1-m)+dk*1.1*(m-nm))/o;Mb[i]=nm;vsk(i)}}}}
   /* a small gap between your hair or shoulder and the veil: when the photo is a little darker there than the bare wall, a thin layer of the veil hangs behind it. Keep it as thin black tulle, not a bright hole */
   if(veil&&sc2&&F&&VTG&&VTG.length===n&&bgMode!=='vervagen'){const yl=F.y0+F.h*2.2;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;
    if(c>=e.rx*e.rx*1.8){const ya=Math.max(0,Math.round(F.y0+F.h*.6)),yb=Math.min(H,Math.round(F.y0+F.h*1.7)),mw=e.rx*.42,GP=new Float32Array(n),Mm=blurD(Mb,W,H,1),V5=blurD(VTG,W,H,2),FO=F.m.oval;
