@@ -1366,6 +1366,16 @@ const UMr=UM?UM.slice():null;
     if(ob&&UM&&UM[i]>.02&&VWALL&&VWALL[i]){fg[j]=tr;fg[j+1]=tg;fg[j+2]=tb}/* wall beside the veil that you painted over: no grey rim of the old wall */
     bgc[j]=r+(tr-r)*kk;bgc[j+1]=g+(tg-g)*kk;bgc[j+2]=b+(tb-b)*kk}
    BC={fg,bg:bgc,UMr,mv:moveOn()?[mvX(),mvY(),pS]:null}}
+  /* the sheer outer layer of a wide tulle skirt: one person model sees it, the other not, so the cut-out drops it. In a photo with a veil, below your waist,
+     where it is darker than the floor or wall right beside it, it is black tulle: as dark as it was in front of the old background, the rest see-through */
+  if(veil&&sc2&&F&&VZ&&VZ.length===n&&VTG&&VTG.length===n&&bgMode!=='vervagen'){const yl=F.y0+F.h*2.2;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;
+   if(c>=e.rx*e.rx*1.8){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oL=new Float32Array(n4),oW=new Float32Array(n4),k=Math.max(2,Math.round(Math.max(w4,h4)/90));
+    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(VZ[i]<.12){oW[j]=1;oL[j]=lum(R0[i],G0[i],B0[i])}}
+    const bL=blurD(oL,w4,h4,k),bW=blurD(oW,w4,h4,k),Z=blurD(VZ,W,H,3),L1=new Float32Array(n);for(let i=0;i<n;i++)L1[i]=lum(R0[i],G0[i],B0[i]);const Ls=blurD(L1,W,H,1),y0=F.y0+F.h*2.6,y1=F.y0+F.h*3.2;
+    for(let y=Math.max(0,y0|0),i=y*W;y<H;y++)for(let x=0;x<W;x++,i++){if(Mb[i]<.05)continue;const ps=sm(y0,y1,y),z=sm(.2,.45,Z[i])*ps;if(z<.02)continue;
+     const j=Math.min(h4-1,(y/q)|0)*w4+Math.min(w4-1,(x/q)|0);if(bW[j]<.004)continue;const lw=bL[j]/bW[j];if(lw<35)continue;
+     const t=(.5*L1[i]+.5*Ls[i])/lw;let a=sm(.97,.6,t)*.9*z;if(UM&&UM[i]<0)a*=1-Math.min(1,-UM[i]*1.5);a=Math.min(.92,a);
+     const m=Mb[i],nm=Math.min(m,1-a);if(m-nm<.01)continue;const o=1-nm,cc=(1-m)/o;R[i]=R[i]*cc;G[i]=G[i]*cc;B[i]=B[i]*cc;Mb[i]=nm;vsk(i)}}}
   /* denser tulle: in a photo with a veil, the veil, the umbrella and its ruffles let less of the new background through; what is no longer let through becomes dark cloth, not grey old wall */
   if(veil&&sc2&&F&&VZ&&VZ.length===n&&VTG&&VTG.length===n&&bgMode!=='vervagen'){const yl=F.y0+F.h*2.2,yb=F.y0+F.h*2.8,yu=F.y0+F.h*.25;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;
    if(c>=e.rx*e.rx*1.8){const Z=blurD(VZ,W,H,2),FO=F.m.oval,MB=blurD(Mb,W,H,Math.max(3,Math.round(e.rx*.1))),PB=PM&&PM.length===n?blurD(PM,W,H,2):null/* open air just beside you (around a hair piece) stays clear: only holes inside lace and tulle get denser */;
