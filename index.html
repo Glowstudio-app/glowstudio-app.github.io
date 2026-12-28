@@ -1418,11 +1418,29 @@ const UMr=UM?UM.slice():null;
   if(veil&&sc2&&F&&VZ&&VZ.length===n&&VTG&&VTG.length===n&&bgMode!=='vervagen'){const yl=F.y0+F.h*2.2;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;
    if(c>=e.rx*e.rx*1.8){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oL=new Float32Array(n4),oW=new Float32Array(n4),k=Math.max(2,Math.round(Math.max(w4,h4)/90));
     for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(VZ[i]<.12){oW[j]=1;oL[j]=lum(R0[i],G0[i],B0[i])}}
-    const bL=blurD(oL,w4,h4,k),bW=blurD(oW,w4,h4,k),Z=blurD(VZ,W,H,3),L1=new Float32Array(n);for(let i=0;i<n;i++)L1[i]=lum(R0[i],G0[i],B0[i]);const Ls=blurD(L1,W,H,1),y0=F.y0+F.h*2.6,y1=F.y0+F.h*3.2;
+    const bL=blurD(oL,w4,h4,k),bW=blurD(oW,w4,h4,k),Z=blurD(VZ,W,H,3),L1=new Float32Array(n);for(let i=0;i<n;i++)L1[i]=lum(R0[i],G0[i],B0[i]);const Ls=blurD(L1,W,H,1),y0=F.y0+F.h*2.6,y1=F.y0+F.h*3.2,SA=new Float32Array(n),SZ=new Float32Array(n);
     for(let y=Math.max(0,y0|0),i=y*W;y<H;y++)for(let x=0;x<W;x++,i++){if(Mb[i]<.05)continue;const ps=sm(y0,y1,y),z=sm(.2,.45,Z[i])*ps;if(z<.02)continue;
      const j=Math.min(h4-1,(y/q)|0)*w4+Math.min(w4-1,(x/q)|0);if(bW[j]<.004)continue;const lw=bL[j]/bW[j];if(lw<35)continue;
-     const t=(.5*L1[i]+.5*Ls[i])/lw;let a=sm(.97,.6,t)*.9*z;if(UM&&UM[i]<0)a*=1-Math.min(1,-UM[i]*1.5);a=Math.min(.92,a);
+     const t=(.5*L1[i]+.5*Ls[i])/lw;let a=sm(.97,.6,t)*.9*z;if(UM&&UM[i]<0)a*=1-Math.min(1,-UM[i]*1.5);a=Math.min(.92,a);SA[i]=a;SZ[i]=z}
+    /* a light strip behind the tulle (a white skirting board, the edge of the floor) looks lighter than the wall beside it and left a hole:
+       tulle does not stop halfway, so there it is as dense as the tulle right around it */
+    const kf=Math.max(4,Math.round(H/45)),DN=SA.map(v=>v>.3?1:0),AA=blurD(SA.map((v,i)=>v*DN[i]),W,H,kf),AD=blurD(DN,W,H,kf);
+    for(let y=Math.max(0,y0|0),i=y*W;y<H;y++)for(let x=0;x<W;x++,i++){const z=SZ[i];if(z<.02)continue;let a=SA[i];
+     if(AD[i]>.05){const f=AA[i]/AD[i]*.8*sm(.12,.3,AD[i])*sm(.5,.95,z)*(UM&&UM[i]<0?1-Math.min(1,-UM[i]*1.5):1);if(f>a)a=f}
      const m=Mb[i],nm=Math.min(m,1-a);if(m-nm<.01)continue;const o=1-nm,cc=(1-m)/o;R[i]=R[i]*cc;G[i]=G[i]*cc;B[i]=B[i]*cc;Mb[i]=nm;vsk(i)}}}
+  /* a coloured old wall (olive, blue) leaves a tint behind in the see-through veil: there the veil takes only the colour of the new background, its brightness stays */
+  if(veil&&sc2&&F&&VZ&&VZ.length===n&&VTG&&VTG.length===n&&bgMode!=='vervagen'){const ya=Math.max(0,F.y0|0),yb=Math.min(H,(F.y0+F.h*3)|0);let c=0;for(let i=ya*W;i<yb*W;i+=3)if(VTG[i]>.05)c+=3;
+   if(c>=e.rx*e.rx*1.8){/* the wall's colour close by: one wall can be blue on one side and olive on the other */
+    const q=4,w4=Math.ceil(W/q),h4=Math.ceil(H/q),oW=new Float32Array(w4*h4),oR=new Float32Array(w4*h4),oG=new Float32Array(w4*h4),oB=new Float32Array(w4*h4);
+    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(VZ[i]<.12){oW[j]=1;oR[j]=R0[i];oG[j]=G0[i];oB[j]=B0[i]}}
+    const rr=Math.max(3,Math.round(e.rx*.45/q)),sW=blurD(oW,w4,h4,rr),sR=blurD(oR,w4,h4,rr),sG=blurD(oG,w4,h4,rr),sB=blurD(oB,w4,h4,rr);
+    {const VB=blurD(VTG,W,H,2),mv=moveOn(),ox=mv?mvX():0,oy=mv?mvY():0,ss=mv?pS:1;
+     for(let y=ya,i=ya*W;y<yb;y++)for(let x=0;x<W;x++,i++){let k=sm(.2,.6,VB[i]);if(k<.02||Mb[i]>.9)continue;const j=Math.min(h4-1,(y/q)|0)*w4+Math.min(w4-1,(x/q)|0),sw=sW[j];if(sw<.01)continue;
+      const wr=sR[j]/sw,wg=sG[j]/sw,wb=sB[j]/sw,lw=lum(wr,wg,wb);if(lw<25)continue;k*=sm(.12,.25,(Math.max(wr,wg,wb)-Math.min(wr,wg,wb))/lw)*sm(.01,.05,sw);if(k<.02)continue;const ur=wr-lw,ug=wg-lw,ub=wb-lw,un=Math.hypot(ur,ug,ub)||1;const l0=lum(R0[i],G0[i],B0[i]);
+      /* only where the photo itself has the wall's tint there: gloves, skin and hair have another one */
+      const p=((R0[i]-l0)*ur+(G0[i]-l0)*ug+(B0[i]-l0)*ub)/(un*un)*lw/(l0+6);k*=sm(.3,.6,p)*(1-sm(1.6,2.2,p))*sm(1.25,1.12,(R0[i]+6)/(G0[i]+6)/((wr+6)/(wg+6)))*(HAIR?1-sm(.3,.6,HAIR[i]):1);if(UM&&UM[i]>.05)k*=1-Math.min(1,UM[i]*1.5);if(k<.02)continue;
+      const X=Math.round(x*ss+ox),Y=Math.round(y*ss+oy);if(X<0||Y<0||X>=W||Y>=H)continue;const I=Y*W+X,lb=lum(BR[I],BG[I],BB[I]),t=Math.min(1,l0/lw),l=lum(R[i],G[i],B[i]),tq=t*Math.min(1,l/Math.max(8,lb*t));
+      R[i]+=k*(l+tq*(BR[I]-lb)-R[i]);G[i]+=k*(l+tq*(BG[I]-lb)-G[i]);B[i]+=k*(l+tq*(BB[I]-lb)-B[i]);vsk(i)}}}}
   /* the veil a little denser: less of the new background shows through its tulle. Only the veil: not the lace of a parasol above you, not your hair or skin */
   if(veil&&sc2&&F&&VZ&&VZ.length===n&&VTG&&VTG.length===n&&bgMode!=='vervagen'){const yl=F.y0+F.h*2.2,yt=F.y0+F.h*.25,yb=F.y0+F.h*2.8;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;
    if(c>=e.rx*e.rx*1.8){const Z=blurD(VZ,W,H,2),FO=F.m.oval,MB=blurD(Mb,W,H,Math.max(3,Math.round(e.rx*.1))),CB=blurD(CN,W,H,Math.max(3,Math.round(e.rx*.35)));
