@@ -169,7 +169,7 @@ let placed=false,detOpen=false,bgMode='vervagen',bgImg=null,lipc='eigen';
 const BGS=[['vervagen','Vervagen'],['grijs','Studio grijs','128,132,138'],['zwart','Zwart','14,14,16'],['wit','Wit','240,238,235'],['beige','Warm beige','214,192,168'],['roze','Poederroze','226,190,190'],['foto','Eigen foto']];
 const SCN=[['bar','Bar jaren 20'],['lounge','Lounge & stad'],['kerst','Kerstsfeer'],['kasteel','Gotisch kasteel']];
 const LIPC=[['eigen','Automatisch'],['nude','Nude','196,128,112'],['roze','Roze','214,104,128'],['rood','Rood','186,30,48'],['bes','Bes','122,32,64']];
-const PHOTOS=[['lounge','Penthouse'],['skyline','Skyline lounge'],['neonsteeg','Neonsteeg'],['neonboog','Neonboog'],['dakterras','Dakterras'],['terrasavond','Terras schemer'],['terrasdag','Terras dag'],['rooftopbar','Rooftop bar'],['zonsondergang','Dakterras zonsondergang'],['zomerterras','Zomerterras'],['mediterraan','Mediterraan terras'],['artdeco','Art deco terras'],['balzaal','Balzaal'],['zwembad','Zwembad & zee'],['heide','Heide'],['bergmeer','Bergmeer'],['woestijn','Woestijn'],['burcht','Kasteel'],['kasteelbrug','Kasteelbrug'],['kasteelhof','Kasteelhof'],['ruine','Ruïne'],['sauna','Sauna'],['kerstsalon','Kerstsalon'],['candy','Candy kerst'],['tuinpad','Kasteeltuin'],['kasteelfontein','Kasteel & fontein'],['fontein','Fontein'],['tuinlaan','Tuinlaan'],['parktuin','Parktuin'],['cipressen','Cipressenlaan'],['bloesem','Judasboom'],['designstoel','Designstoel'],['studiowit','Witte studio'],['studiogrijs','Grijze studio'],['studiozwart','Zwarte studio'],['studiorood','Rode studio'],['studiooranje','Oranje studio'],['witteloft','Witte loft'],['bakstenenmuur','Bakstenen muur']];
+const PHOTOS=[['lounge','Penthouse'],['skyline','Skyline lounge'],['neonsteeg','Neonsteeg'],['neonboog','Neonboog'],['dakterras','Dakterras'],['terrasavond','Terras schemer'],['terrasdag','Terras dag'],['rooftopbar','Rooftop bar'],['zonsondergang','Dakterras zonsondergang'],['zomerterras','Zomerterras'],['mediterraan','Mediterraan terras'],['artdeco','Art deco terras'],['balzaal','Balzaal'],['zwembadzee','Zwembad & zee'],['zeeterras','Terras aan zee'],['heide','Heide'],['bergmeer','Bergmeer'],['woestijn','Woestijn'],['burcht','Kasteel'],['kasteelbrug','Kasteelbrug'],['kasteelhof','Kasteelhof'],['ruine','Ruïne'],['sauna','Sauna'],['kerstsalon','Kerstsalon'],['candy','Candy kerst'],['tuinpad','Kasteeltuin'],['kasteelfontein','Kasteel & fontein'],['fontein','Fontein'],['tuinlaan','Tuinlaan'],['parktuin','Parktuin'],['cipressenlaan','Cipressenlaan'],['bloesem','Judasboom'],['designstoel','Designstoel'],['studiowit','Witte studio'],['studiogrijs','Grijze studio'],['studiozwart','Zwarte studio'],['studiorood','Rode studio'],['studiooranje','Oranje studio'],['witteloft','Witte loft'],['bakstenenmuur','Bakstenen muur']];
 /* free without a subscription (the subscription itself is not built yet): the studio colours, the white loft and two new terraces; all other backgrounds are paid */
 const FREE_BG=['studiowit','studiogrijs','studiozwart','studiorood','studiooranje','witteloft','zonsondergang','mediterraan'];
 let VWALL=null,holes=1,lace=1,canopy=1,snip=1,scnZ=1,smart=1,match=1,barY=.7,LIKE=null,scnCache=null,brush=0,bsz=1,UM=null,shT=0,veil=1,fMe=1,lashL=-1,lashEw=99,rimC=1,SPOTS=[],blkA=0,blkB=0,BC=null,bcR=null,bcPend=0,bgEl=null,bgId=0,bgX=0,bgY=0,phZ=1,phSel=null,cloth=0,liner='classic',UNDO=[],pS=1,pX=0,pY=0,mdrag=null;
@@ -249,7 +249,7 @@ let ssFrameO=null,ssReadyO=null;function loadSSo(){if(ssReadyO)return ssReadyO;
   addEventListener('message',ev=>{if(ev.source!==f.contentWindow)return;const d=ev.data||{};if(d.ssReady){clearTimeout(t);ok()}else if(d.id!=null&&ssCbs[d.id]){const c=ssCbs[d.id];delete ssCbs[d.id];c(d)}});
   document.body.appendChild(f);ssFrameO=f});
  ssReadyO.catch(()=>{ssReadyO=null;if(ssFrameO){ssFrameO.remove();ssFrameO=null}});return ssReadyO}
-let SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg(){if(!base||PM||segAI==='bezig')return;const id=base;HAIR=null;SURE=null;VZ=null;segErrO='';segAI='bezig';$('busy').textContent='Persoon herkennen…';$('busy').classList.add('on');if(tool==='bg')drawPanel();
+let OLDM=null,SUR2=null,SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg(){if(!base||PM||segAI==='bezig')return;const id=base;HAIR=null;SURE=null;VZ=null;OLDM=null;SUR2=null;segErrO='';segAI='bezig';$('busy').textContent='Persoon herkennen…';$('busy').classList.add('on');if(tool==='bg')drawPanel();
  const run=async(rx,ry,rw,rh,fr)=>{fr=fr||ssFrame;const k=Math.min(1,768/Math.max(rw,rh)),c=document.createElement('canvas');c.width=Math.max(8,Math.round(rw*k));c.height=Math.max(8,Math.round(rh*k));c.getContext('2d').drawImage(src,rx,ry,rw,rh,0,0,c.width,c.height);
   const bmp=await createImageBitmap(c),r=await new Promise((ok,no)=>{const q=++ssN;ssCbs[q]=ok;setTimeout(()=>{if(ssCbs[q]){delete ssCbs[q];no(new Error('herkennen duurt te lang'))}},fr===ssFrame&&segM?150000:40000);fr.contentWindow.postMessage({id:q,bmp},'*',[bmp])});
   if(r.err)throw new Error(r.err);if(id!==base)throw new Error('leeg');const mc=document.createElement('canvas');mc.width=r.w;mc.height=r.h;mc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data),r.w,r.h),0,0);const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(mc,rx,ry,rw,rh);
@@ -269,7 +269,7 @@ let SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg()
    {SURE=new Uint8Array(W*H);for(let i=0;i<m.length;i++)SURE[i]=m[i]>.95&&mo[i]>.95?1:0}
    /* the website's second model is only half sure of a lace umbrella: count that as yes */
    for(let i=0;i<mo.length;i++)mo[i]=sm(.15,.38,mo[i]);
-   VZ=new Float32Array(W*H);for(let i=0;i<m.length;i++)VZ[i]=Math.max(m[i],mo[i]);
+   VZ=new Float32Array(W*H);for(let i=0;i<m.length;i++)VZ[i]=Math.max(m[i],mo[i]);OLDM=mo.slice();SUR2=new Uint8Array(W*H);for(let i=0;i<m.length;i++)SUR2[i]=(m[i]>.95&&mo[i]>.25&&lum(R0[i],G0[i],B0[i])<208)||(m[i]>.6&&mo[i]>.9)?1:0;
    const sc=Math.min(1,500/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc)),D=new Float32Array(w*h);
    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=Math.min(H-1,((y+.5)/sc)|0)*W+Math.min(W-1,((x+.5)/sc)|0);D[y*w+x]=mo[i]>.75&&m[i]<.35?1:0}
    const re=Math.max(3,Math.round(Math.max(w,h)/55)),E=blurD(D,w,h,re).map(v=>v>.9?1:0),K0=E;
@@ -311,7 +311,9 @@ let SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg()
       through bright, colourless, smooth pixels; any real edge, skin, hair or the face stops it */
    {const dep2=new Uint8Array(n),Q2=new Int32Array(n);let h2=0,t2=0,c2=0;const brL=Math.log(140)*40,
      tz=F?((x,y)=>{const X=x/sc,Y=y/sc,cx=F.x0+F.w/2,dx=(X-cx)/(F.w*1.2),dy=(Y-F.y0-F.h*1.55)/(F.h*1.15);return dx*dx+dy*dy<1}):()=>false,
-     yF=Math.round(h*.78),flL=Math.log(85)*40,ok2=j=>bin[j]&&!dep2[j]&&L[j]>(j>=yF*w?flL:brL)&&C[j]<22&&T[j]<HT.t*(j>=yF*w?3:1.2);
+     /* what both recognitions are sure of is you: white clothes (a bikini, a dress) are never taken for the sheet */
+     me=j=>{if(!SUR2)return false;const x=j%w,y=(j/w)|0;return !!SUR2[Math.min(H-1,((y+.5)/sc)|0)*W+Math.min(W-1,((x+.5)/sc)|0)]},
+     yF=Math.round(h*.78),flL=Math.log(85)*40,ok2=j=>bin[j]&&!dep2[j]&&!me(j)&&L[j]>(j>=yF*w?flL:brL)&&C[j]<22&&T[j]<HT.t*(j>=yF*w?3:1.2);
     /* start at the photo's edge, or just past a strip of studio things standing there (a lamp, a mirror) */
     const sd=(x,y)=>{const j=y*w+x;if(ok2(j)&&!fc(x,y)){dep2[j]=1;Q2[t2++]=j;return 1}return 0},px=Math.round(w*.1),py=Math.round(h*.1);
     for(let x=0;x<w;x++){for(let y=h-1;y>=h-py;y--)if(sd(x,y))break;sd(x,0)}
@@ -326,7 +328,7 @@ let SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg()
      let sw=0,sk=0;for(let j=0;j<n;j+=3)if(dep2[j]===1){sw+=wm(j);sk++}const wr=sk?sw/sk:-99;
      for(let j=0;j<n;j++)if(dep2[j]===2)dep2[j]=wm(j)<wr+3.5?1:0;for(let j=0;j<n;j++)rm[j]=dep2[j];const rb=blurD(rm,w,h,1);
      for(let j=0;j<n;j++)if(dep2[j])bin[j]=0;
-     for(let Y=0;Y<H;Y++){const y=Math.min(h-1,(Y*sc)|0);for(let X=0;X<W;X++){const v=rb[y*w+Math.min(w-1,(X*sc)|0)];if(v>.02)m[Y*W+X]*=1-sm(.2,.6,v)}}}}
+     for(let Y=0;Y<H;Y++){const y=Math.min(h-1,(Y*sc)|0);for(let X=0;X<W;X++){const v=rb[y*w+Math.min(w-1,(X*sc)|0)];if(v>.02&&!(SUR2&&SUR2[Y*W+X]))m[Y*W+X]*=1-sm(.2,.6,v)}}}}
    /* enclosed pieces of the old wall, like the gap between an arm and the body: smooth, grey and the colour of the old background */
    let hc=0;if(SEGM){const bgC=SEGM.bgC,fgC=SEGM.fgC,cand=new Uint8Array(n);
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;if(!bin[j]||dep[j]>0||T[j]>=HT.t*.8||C[j]>=HT.c||L[j]<Math.log(46)*40||fc(x,y))continue;
@@ -1100,17 +1102,36 @@ const UMr=UM?UM.slice():null;
   if(sc2&&bgMode!=='vervagen'){const y1=Math.round(H*.3),bw=Math.max(2,Math.round(W*.06)),WL=[];
    for(const x0 of [0,W-bw]){let sr=0,sg=0,sb=0,sq=0,k=0;for(let y=0;y<y1;y+=2)for(let x=x0;x<x0+bw;x+=2){const i=y*W+x,r=R0[i],g=G0[i],b=B0[i];sr+=r;sg+=g;sb+=b;sq+=r*r+g*g+b*b;k++}
     if(k>10){const m0=sr/k,m1=sg/k,m2=sb/k,sd=Math.sqrt(Math.max(0,sq/k-m0*m0-m1*m1-m2*m2));if(sd<30&&lum(m0,m1,m2)>140)WL.push([m0,m1,m2,Math.max(20,sd*2.5)])/* only a light wall (studio cloth): on a dark wall, dark hair and a black crown look too much like it */}}
-   if(WL.length){const ry0=Math.max(0,Math.floor(e.cy-e.ry*2.6)),ry1=Math.min(H,Math.ceil(e.cy-e.ry*.1)),rx0=Math.max(0,Math.floor(e.cx-e.rx*2.4)),rx1=Math.min(W,Math.ceil(e.cx+e.rx*2.4));
+   if(WL.length){const kr=Math.max(3,Math.round(e.rx*.09)),kR=blurD(R0,W,H,kr),kG=blurD(G0,W,H,kr),kB=blurD(B0,W,H,kr);const ry0=Math.max(0,Math.floor(e.cy-e.ry*2.6)),ry1=Math.min(H,Math.ceil(e.cy-e.ry*.1)),rx0=Math.max(0,Math.floor(e.cx-e.rx*2.4)),rx1=Math.min(W,Math.ceil(e.cx+e.rx*2.4));
     for(let y=ry0;y<ry1;y++)for(let x=rx0;x<rx1;x++){const i=y*W+x;if(Mb[i]>.97)continue;const [u,v]=e.L(x,y),dh=Math.hypot(u,v);if(dh<.95)continue;
      let f=0;if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h)f=F.m.oval[ly*F.w+lx]}if(f>.05)continue;
-     const r=R0[i],g=G0[i],b=B0[i];if(r>g*1.04&&r-b>.12*lum(r,g,b))continue/* warm skin (a forehead in the light) is never the wall */;let w=0;for(const c of WL){const d=Math.hypot(r-c[0],g-c[1],b-c[2]),q=1-sm(c[3],c[3]*1.8,d);if(q>w)w=q}
+     const r=R0[i],g=G0[i],b=B0[i];if(r>g*1.04&&r-b>.12*lum(r,g,b))continue/* warm skin (a forehead in the light) is never the wall */;{const kr=kR[i],kl=lum(kr,kG[i],kB[i]);if(kl>118&&kr>kG[i]*1.05&&kr-kB[i]>.13*kl)continue}/* nor a light spot in the middle of skin (your ear, an earring) */let w=0;for(const c of WL){const d=Math.hypot(r-c[0],g-c[1],b-c[2]),q=1-sm(c[3],c[3]*1.8,d);if(q>w)w=q}
      w*=sm(.95,1.08,dh);if(w>0)Mb[i]=Mb[i]+(1-Mb[i])*w}}}if(DEC&&SG&&SG===PM){const D=DEC;for(let k=0;k<D.i.length;k++){const i=D.i[k];if(PM[i]>.98||(UM&&UM[i]>.4))continue/* a little gap that was filled in again has no edge to clean, and what you painted back keeps its own colour */;const q=(HV?1-HV[i]:1)*(UM&&UM[i]>0?1-Math.min(1,UM[i]*2.5):1)/* also at the soft edge of your Erbij stroke: no pink or red line */;R[i]+=D.r[k]*q;G[i]+=D.g[k]*q;B[i]+=D.b[k]*q}}let mr=1,mg=1,mb=1;
 
+  /* a near-white studio wall and white clothes: brightness cannot tell them apart, the tint can (the wall is a touch cooler). Only for such photos */
+  let WW=0;const KP=new Uint8Array(n);if(sc2&&bgMode!=='vervagen'&&F&&VZ&&VZ.length===n&&SURE){let a=0,b=0,c=0,k=0;for(let i=0;i<n;i+=7)if(VZ[i]<.12&&(i/W|0)<H*.7){a+=R0[i];b+=G0[i];c+=B0[i];k++}
+   if(k>n/7*.08&&lum(a/k,b/k,c/k)>212){WW=1;const wr=a/k,wg=b/k,wb=c/k,wt=wr-wb,rk=Math.max(2,Math.round(Math.max(W,H)/500)),PW=new Float32Array(n),QR=new Float32Array(n),QB=new Float32Array(n);/* only light, colourless pixels count, so skin next to the wall does not warm it up */
+    for(let i=0;i<n;i++){const r=R0[i],g=G0[i],b=B0[i];if(lum(r,g,b)>190&&Math.max(r,g,b)-Math.min(r,g,b)<24){PW[i]=1;QR[i]=r;QB[i]=b}}
+    const kW=blurD(PW,W,H,rk),kR=blurD(QR,W,H,rk),kB=blurD(QB,W,H,rk),RS=new Float32Array(n),LT=new Float32Array(n),GN=new Float32Array(n);
+    const near=blurD(SURE,W,H,Math.max(4,Math.round(e.rx*.5)));
+    if(wt<-2)for(let i=0;i<n;i++){if(near[i]<.03)continue;if(!PW[i])continue;const r=kR[i]/kW[i],b=kB[i]/kW[i];const x=i%W,y=(i/W)|0,[u,v]=e.L(x,y);if(Math.hypot(u,v)<1.7)continue;const u0=UM?UM[i]:0;if(Math.abs(u0)>.05)continue;
+     const d=r-b-wt;{const w=sm(4.6,2.8,d);if(w>0&&Mb[i]<.99){if(SURE[i])LT[i]=w;else{Mb[i]+=(1-Mb[i])*w;GN[i]=w}}}
+     if(((OLDM&&OLDM[i]>.08)||(near[i]>.12&&lum(R0[i],G0[i],B0[i])>lum(wr,wg,wb)-14/* a soft shadow on the wall is not cloth */&&y<F.y0+F.h*2.7))&&y<F.y0+F.h*5&&Mb[i]>.01)RS[i]=OLDM&&OLDM[i]>.08?sm(3,4.2,d):sm(4.8,5.8,d)}
+    /* the last pixels of a gap, right against your arm or waist */
+    {const Q=blurD(GN,W,H,Math.max(3,Math.round(e.rx*.07)));for(let i=0;i<n;i++)if(LT[i]>0&&Q[i]>.06)Mb[i]+=(1-Mb[i])*LT[i]*Math.min(1,Q[i]*6)}
+    /* white cloth the cut-out missed comes back, but only real pieces of it, never a thin line along your skin */
+    {const r5=Math.max(3,Math.round(e.rx*.08)),E=blurD(RS,W,H,r5).map(v=>v>.8?1:0),D=blurD(E,W,H,r5);for(let i=0;i<n;i++)if(RS[i]>0&&D[i]>.02){Mb[i]*=1-RS[i]*Math.min(1,D[i]*4);if(Mb[i]<.5)KP[i]=1}}
+    /* loose hairs in front of the white wall: how dark a pixel is tells how much hair is in it; the wall's share becomes the new background */
+    if(HAIR&&HAIR.length===n){let hr=0,hg=0,hb=0,hk=0;for(let i=0;i<n;i+=5)if(HAIR[i]>.9){hr+=R0[i];hg+=G0[i];hb+=B0[i];hk++}
+     if(hk>50){hr/=hk;hg/=hk;hb/=hk;const hl=lum(hr,hg,hb),HN=blurD(HAIR,W,H,Math.max(3,Math.round(e.rx*.16))),BN=blurD(Mb.map(v=>v>.9?1:0),W,H,Math.max(3,Math.round(e.rx*.12))),yb=F.y0+F.h*1.35;
+      if(hl<135)for(let i=0;i<n;i++){if(HN[i]<.02||BN[i]<.06)continue;const y=(i/W)|0,z=sm(yb,yb-F.h*.2,y)*sm(.06,.25,BN[i]);if(z<=0)continue;if(UM&&Math.abs(UM[i])>.05)continue;const x=i%W;{const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.02)continue}
+       const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b);if(r-b>.2*l&&l>125)continue;const wl=lum(wr,wg,wb)-6,q=Math.max(0,Math.min(1,(wl-l)/(wl-hl)*1.15)),al=q*sm(.06,.2,q);
+       const nm=1-al;Mb[i]+=(nm-Mb[i])*z;if(al>.02&&al<.97){const f=v=>Math.max(0,Math.min(255,v)),mx=Math.min(1,al*3);R[i]+=(f((r-(1-al)*wr)/al)*mx+hr*(1-mx)-R[i])*z;G[i]+=(f((g-(1-al)*wg)/al)*mx+hg*(1-mx)-G[i])*z;B[i]+=(f((b-(1-al)*wb)/al)*mx+hb*(1-mx)-B[i])*z}}}}}}
   /* leftovers of the old background (between arms and body, next to the dress): compared with the old background colour close by, and removed */
   if(sc2&&bgMode!=='vervagen'){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,mR=new Float32Array(n4),mG=new Float32Array(n4),mB=new Float32Array(n4),mW=new Float32Array(n4),pin=new Float32Array(n4);
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x,bg=Mb[i]>.95?1:0;mW[j]=bg;mR[j]=R0[i]*bg;mG[j]=G0[i]*bg;mB[j]=B0[i]*bg;pin[j]=Mb[i]<.5?1:0}
    const rr=Math.max(3,Math.round(Math.max(w4,h4)/30)),bR4=blurD(mR,w4,h4,rr),bG4=blurD(mG,w4,h4,rr),bB4=blurD(mB,w4,h4,rr),bW4=blurD(mW,w4,h4,rr),near=blurD(mW,w4,h4,Math.max(2,Math.round(Math.max(w4,h4)/45)));
-   for(let y=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++){const i=y*W+x,m=Mb[i];if(m>.95||m<0)continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=bW4[j];if(k<.04||near[j]<.03)continue;
+   for(let y=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++){const i=y*W+x,m=Mb[i];if(m>.95||m<0)continue;if(WW&&KP[i])continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=bW4[j];if(k<.04||near[j]<.03)continue;
     const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b);if(l<35)continue;const bl=(bR4[j]+bG4[j]+bB4[j])/(3*k);if(bl>200&&l>185)continue;
     let f=0;if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h)f=F.m.oval[ly*F.w+lx]}if(f>.05)continue;
     const d=Math.hypot(r-bR4[j]/k,g-bG4[j]/k,b-bB4[j]/k),w=(segM&&PM?(1-sm(5,12,d))*sm(.15,.5,m):(1-sm(14,30,d)))*Math.min(1,near[j]*4);if(w>0)Mb[i]=m+(1-m)*w}}}
@@ -1124,7 +1145,7 @@ const UMr=UM?UM.slice():null;
     const cd=Math.hypot(r/l-wr/lw,g/l-wg/lw,b/l-wb/lw),ct=dk?.25:.14;return sm(ct,ct*.55,cd)*sm(.36,.5,rho)*sm(1.45,1.25,rho)*sm(21,27,l)};
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const j=y*w4+x,i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q);if(Mb[i]>.6)continue;
     if(F){const lx=Math.min(W-1,x*q)-F.x0,ly=Math.min(H-1,y*q)-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
-    if(TX[j]>4)continue;if(e.L(Math.min(W-1,x*q),Math.min(H-1,y*q))[1]<1.6)continue;{const k=bW[j];if(PM&&k>.02&&PM[i]>.85&&lum(bR[j]/k,bG[j]/k,bB[j]/k)>212)continue/* a near-white wall: white clothes the recognition sees as you (a white bikini) stay */}if(hc(j,i)>.5)C[j]=1}
+    if(TX[j]>4)continue;{const k=bW[j];if(SUR2&&SUR2[i]&&k>.02&&lum(bR[j]/k,bG[j]/k,bB[j]/k)>165&&L4[j]>lum(bR[j]/k,bG[j]/k,bB[j]/k)*.8)continue}/* light clothes in front of a light wall that both recognitions see as you: never a hole */if(e.L(Math.min(W-1,x*q),Math.min(H-1,y*q))[1]<1.6)continue;{const k=bW[j];if(PM&&k>.02&&PM[i]>.85&&lum(bR[j]/k,bG[j]/k,bB[j]/k)>212)continue/* a near-white wall: white clothes the recognition sees as you (a white bikini) stay */}if(hc(j,i)>.5)C[j]=1}
    /* only whole patches of a fair size count, and never a big part of you */
    const lab=new Int32Array(n4).fill(-1),st=[];let pa=0;for(let j=0;j<n4;j++){const i=Math.min(H-1,((j/w4)|0)*q)*W+Math.min(W-1,(j%w4)*q);if(Mb[i]<.5)pa++}
    const amin=Math.max(12,Math.round((e.rx*.35/q)**2)),amax=pa*.12,keep=new Uint8Array(n4);
@@ -1132,7 +1153,7 @@ const UMr=UM?UM.slice():null;
     while(st.length){const j=st.pop(),x=j%w4,y=(j/w4)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w4||Y>=h4)continue;const J=Y*w4+X;if(C[J]&&lab[J]<0){lab[J]=j0;cells.push(J);st.push(J)}}}
     if(cells.length>=amin&&cells.length<=amax)for(const j of cells)keep[j]=1}
    const KB=blurD(Float32Array.from(keep),w4,h4,1);
-   for(let y=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++){const j=y4*w4+Math.min(w4-1,(x/q)|0);if(KB[j]<.05)continue;const i=y*W+x,m=Mb[i];if(m>.97)continue;
+   for(let y=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++){const j=y4*w4+Math.min(w4-1,(x/q)|0);if(KB[j]<.05)continue;const i=y*W+x,m=Mb[i];if(m>.97)continue;if(WW&&KP[i])continue;
     const w=Math.min(1,KB[j]*1.6)*hc(j,i);if(w>.01)Mb[i]=m+(1-m)*w}}}
   /* candy kerst: clothes become silver or pink/white sequins, folds and shape kept */
   if(cloth&&bgMode==='foto'&&phSel==='candy'){let sr=0,sg=0,sl=0,sk2=0;
@@ -1226,7 +1247,7 @@ const UMr=UM?UM.slice():null;
   if(sc2&&bgMode==='foto'&&tool==='bg'){const pc=document.createElement('canvas');pc.width=W;pc.height=H;const pg=pc.getContext('2d'),id=pg.createImageData(W,H),o=id.data;
    for(let i=0,j=0;i<n;i++,j+=4){const a=1-Mb[i],t=match?a:0;o[j]=R[i]*(1+(mr-1)*t);o[j+1]=G[i]*(1+(mg-1)*t);o[j+2]=B[i]*(1+(mb-1)*t);o[j+3]=a*255}pg.putImageData(id,0,0);PL=pc}else PL=null;
   const VSF=new Uint8Array(W*H),VSR=new Float32Array(W*H),VSG=new Float32Array(W*H),VSB=new Float32Array(W*H),vsk=i=>{if(!VSF[i]){VSF[i]=1;VSR[i]=R[i];VSG[i]=G[i];VSB[i]=B[i]}}/* what the see-through steps changed, and how it looked before */;/* see-through cloth (a veil, tulle): the old wall shines through it; swap that part for the new background */
-  const VT=new Float32Array(n);VTG=VT;if(veil&&sc2&&bgMode!=='vervagen'){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4);
+  const VT=new Float32Array(n);VTG=VT;if(veil&&!WW&&sc2&&bgMode!=='vervagen'){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4);
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(Mb[i]>.95){oW[j]=1;oR[j]=R0[i];oG[j]=G0[i];oB[j]=B0[i]}}
    const rr=Math.max(4,Math.round(Math.max(w4,h4)/14)),sR=blurD(oR,w4,h4,rr),sG=blurD(oG,w4,h4,rr),sB=blurD(oB,w4,h4,rr),sW=blurD(oW,w4,h4,rr),mv=moveOn(),ox=mv?mvX():0,oy=mv?mvY():0,ss=mv?pS:1;
    /* the wall also measured close by: where sunlight or a shadow falls on the wall, the wall right behind the veil can differ from the wall further away */
