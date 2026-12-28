@@ -1157,21 +1157,25 @@ const UMr=UM?UM.slice():null;
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;L4[j]=lum(R0[i],G0[i],B0[i]);if(Mb[i]>.97){mW[j]=1;mR[j]=R0[i];mG[j]=G0[i];mB[j]=B0[i]}}
    const rb=Math.max(4,Math.round(Math.max(w4,h4)/6)),bR=blurD(mR,w4,h4,rb),bG=blurD(mG,w4,h4,rb),bB=blurD(mB,w4,h4,rb),bW=blurD(mW,w4,h4,rb),Ls=blurD(L4,w4,h4,1),Dv=new Float32Array(n4);
    for(let j=0;j<n4;j++)Dv[j]=Math.abs(L4[j]-Ls[j]);const TX=blurD(Dv,w4,h4,1);
+   /* a small gap (between your arm and your waist): the wall close by counts too, because one wall can be blue on one side and olive on the other. Only as light as that wall itself */
+   const r2=Math.max(4,Math.round(e.rx*2/q)),cR=blurD(mR,w4,h4,r2),cG=blurD(mG,w4,h4,r2),cB=blurD(mB,w4,h4,r2),cW=blurD(mW,w4,h4,r2),C2=new Uint8Array(n4);
+   const h2=(j,i)=>{const k=cW[j];if(k<.03)return 0;const wr=cR[j]/k,wg=cG[j]/k,wb=cB[j]/k,lw=lum(wr,wg,wb)+1;if(lw>170||lw<50||Math.max(wr,wg,wb)-Math.min(wr,wg,wb)<lw*.12/* only a wall with a colour of its own is told apart this surely */)return 0;const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b)+1,rho=l/lw;if((r+5)/(b+5)>(wr+5)/(wb+5)*1.08||(r+5)/(g+5)>(wr+5)/(wg+5)*1.08)return 0;
+    return sm(.2,.2*.6,Math.hypot(r/l-wr/lw,g/l-wg/lw,b/l-wb/lw))*sm(.55,.72,rho)*sm(1.4,1.25,rho)};
    const hc=(j,i)=>{const k=bW[j];if(k<.02)return 0;const wr=bR[j]/k,wg=bG[j]/k,wb=bB[j]/k,lw=lum(wr,wg,wb)+1,r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b)+1;if(l<21)return 0;const rho=l/lw;
     const dk=rho<.75&&l<70,wt=dk?1.32:1.06;if((r+5)/(b+5)>(wr+5)/(wb+5)*wt||(r+5)/(g+5)>(wr+5)/(wg+5)*(wt+.02))return 0;
     const cd=Math.hypot(r/l-wr/lw,g/l-wg/lw,b/l-wb/lw),ct=dk?.25:.14;return sm(ct,ct*.55,cd)*sm(.36,.5,rho)*sm(1.45,1.25,rho)*sm(21,27,l)};
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const j=y*w4+x,i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q);if(Mb[i]>.6)continue;
     if(F){const lx=Math.min(W-1,x*q)-F.x0,ly=Math.min(H-1,y*q)-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
-    if(TX[j]>4)continue;{const k=bW[j];if(SUR2&&SUR2[i]&&k>.02&&lum(bR[j]/k,bG[j]/k,bB[j]/k)>165&&L4[j]>lum(bR[j]/k,bG[j]/k,bB[j]/k)*.8)continue}/* light clothes in front of a light wall that both recognitions see as you: never a hole */if(e.L(Math.min(W-1,x*q),Math.min(H-1,y*q))[1]<1.6)continue;{const k=bW[j];if(PM&&k>.02&&PM[i]>.85&&lum(bR[j]/k,bG[j]/k,bB[j]/k)>212)continue/* a near-white wall: white clothes the recognition sees as you (a white bikini) stay */}if(hc(j,i)>.5)C[j]=1}
+    const g2=e.L(Math.min(W-1,x*q),Math.min(H-1,y*q))[1]>2.2&&F&&Math.abs(x*q-(F.x0+F.w/2))>e.rx*2/* beside your body, never in the middle of your clothes (shiny satin) */?h2(j,i):0;if(TX[j]>4&&g2<.6)continue;{const k=bW[j];if(SUR2&&SUR2[i]&&k>.02&&lum(bR[j]/k,bG[j]/k,bB[j]/k)>165&&L4[j]>lum(bR[j]/k,bG[j]/k,bB[j]/k)*.8)continue}/* light clothes in front of a light wall that both recognitions see as you: never a hole */if(e.L(Math.min(W-1,x*q),Math.min(H-1,y*q))[1]<1.6)continue;{const k=bW[j];if(PM&&k>.02&&PM[i]>.85&&lum(bR[j]/k,bG[j]/k,bB[j]/k)>212)continue/* a near-white wall: white clothes the recognition sees as you (a white bikini) stay */}if(TX[j]<=4&&hc(j,i)>.5)C[j]=1;else if(g2>.6&&!(HAIR&&HAIR[i]>.3))C[j]=C2[j]=1}
    /* only whole patches of a fair size count, and never a big part of you */
    const lab=new Int32Array(n4).fill(-1),st=[];let pa=0;for(let j=0;j<n4;j++){const i=Math.min(H-1,((j/w4)|0)*q)*W+Math.min(W-1,(j%w4)*q);if(Mb[i]<.5)pa++}
    const amin=Math.max(12,Math.round((e.rx*.35/q)**2)),amax=pa*.12,keep=new Uint8Array(n4);
    for(let j0=0;j0<n4;j0++){if(!C[j0]||lab[j0]>=0)continue;const cells=[j0];lab[j0]=j0;st.length=0;st.push(j0);
     while(st.length){const j=st.pop(),x=j%w4,y=(j/w4)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w4||Y>=h4)continue;const J=Y*w4+X;if(C[J]&&lab[J]<0){lab[J]=j0;cells.push(J);st.push(J)}}}
-    if(cells.length>=amin&&cells.length<=amax)for(const j of cells)keep[j]=1}
-   const KB=blurD(Float32Array.from(keep),w4,h4,1);
+    let c2=0,ed=0,en=0;for(const j of cells)c2+=C2[j];/* a real gap has a hard edge all around, the shine on satin fades out */if(c2){for(const j of cells){const x=j%w4,y=(j/w4)|0,lw=lum(cR[j],cG[j],cB[j])/Math.max(1e-3,cW[j])+1;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w4||Y>=h4)continue;const J=Y*w4+X;if(!C[J]){ed+=(L4[j]-L4[J])/lw;en++}}}if(!en||ed/en<.33){for(const j of cells)C2[j]=0;if(c2>cells.length*.5)continue}}if(cells.length>=(c2>cells.length*.5?Math.max(10,amin*.45):amin)&&cells.length<=amax)for(const j of cells)keep[j]=1}
+   const KB=blurD(Float32Array.from(keep),w4,h4,1),KC=blurD(Float32Array.from(keep,(v,j)=>v&&C2[j]?1:0),w4,h4,1);
    for(let y=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++){const j=y4*w4+Math.min(w4-1,(x/q)|0);if(KB[j]<.05)continue;const i=y*W+x,m=Mb[i];if(m>.97)continue;if(WW&&KP[i])continue;
-    const w=Math.min(1,KB[j]*1.6)*hc(j,i);if(w>.01)Mb[i]=m+(1-m)*w}}}
+    const w=Math.min(1,KB[j]*1.6)*hc(j,i),w2=KC[j]>.05?Math.min(1,KC[j]*2.2)*h2(j,i):0,ww=Math.max(w,w2);if(ww>.01)Mb[i]=m+(1-m)*ww}}}
   /* candy kerst: clothes become silver or pink/white sequins, folds and shape kept */
   if(cloth&&bgMode==='foto'&&phSel==='candy'){let sr=0,sg=0,sl=0,sk2=0;
    for(let v=-.1;v<=.45;v+=.05)for(let u=-.4;u<=.4;u+=.05){const [x,y]=e.G(u,v),xi=Math.round(x),yi=Math.round(y);if(xi<0||yi<0||xi>=W||yi>=H)continue;const i=yi*W+xi,s=R0[i]+G0[i]+B0[i]+1,l=lum(R0[i],G0[i],B0[i]);if(l<40)continue;sr+=R0[i]/s;sg+=G0[i]/s;sl+=l;sk2++}
