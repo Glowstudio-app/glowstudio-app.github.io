@@ -905,13 +905,13 @@ function segment(){if(!F)return null;const P=F.P,fw=F.fw,sc=Math.min(1,260/Math.
  return blurD(A,W,H,1)}
 /* smart brush: how far each pixel's colour is from your own colours (face, hair, clothes) */
 /* "Tik weg": one tap removes everything joined to that spot with the same colour, such as a chair frame */
-let tapW=null,wtol=1;
+let tapW=null,wtol=1,VEILP=0/* a clear veil in this photo: Tik weg then stays small and close to your finger */;
 function wand(x,y){if(!base||!R0)return;x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;
  const n=W*H,SG=smart?getSeg():null,Yr=new Float32Array(n),Cb=new Float32Array(n),Cr=new Float32Array(n);
  for(let i=0;i<n;i++){const l=R0[i]*.299+G0[i]*.587+B0[i]*.114;Yr[i]=l;Cb[i]=(B0[i]-l)*.564;Cr[i]=(R0[i]-l)*.713}
  const Ys=blurD(Yr,W,H,1),Bs=blurD(Cb,W,H,1),Rs=blurD(Cr,W,H,1),s0=y*W+x,sY=Ys[s0],sB=Bs[s0],sR=Rs[s0];
  /* same kind of colour as where you tapped: hue strict, brightness loose (shaded metal), no jumps over hard edges */
- const TY=[45,65,85][wtol],TC=[7,10,14][wtol],TN=[22,30,40][wtol],
+ const vl=VEILP,TY=(vl?[12,18,24]:[45,65,85])[wtol],TC=(vl?[5,7,8]:[7,10,14])[wtol],TN=(vl?[8,12,14]:[22,30,40])[wtol],rm=vl?Math.min(W,H)*[.012,.022,.045][wtol]:1e9,
   dS=i=>{const c=Math.hypot(Bs[i]-sB,Rs[i]-sR);return Math.abs(Ys[i]-sY)<=TY&&c<=TC},dist=(a,b)=>Math.abs(Ys[a]-Ys[b])+2.5*Math.hypot(Bs[a]-Bs[b],Rs[a]-Rs[b]);
  const vis=i=>{let a=SG?SG[i]:1;if(UM){const q=UM[i];a=q>0?a+(1-a)*q:a*(1+q)}return a>.12};
  const fc=F?(i=>{const lx=i%W-F.x0,ly=((i/W)|0)-F.y0;return lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.3}):()=>false;
@@ -919,7 +919,7 @@ function wand(x,y){if(!base||!R0)return;x=Math.round(x);y=Math.round(y);if(x<0||
  const A=new Uint8Array(n),st=[y*W+x],cap=n*.3;A[y*W+x]=1;let cnt=1;
  while(st.length){const i=st.pop(),px=i%W,py=(i/W)|0;
   for(const j of [px>0?i-1:-1,px<W-1?i+1:-1,py>0?i-W:-1,py<H-1?i+W:-1]){if(j<0||A[j])continue;
-   if(!vis(j)||fc(j)||!dS(j)||dist(i,j)>TN)continue;A[j]=1;cnt++;st.push(j)}
+   if(!vis(j)||fc(j)||!dS(j)||dist(i,j)>TN)continue;if(vl&&Math.hypot(j%W-x,((j/W)|0)-y)>rm)continue;A[j]=1;cnt++;st.push(j)}
   if(cnt>cap)break}
  if(cnt<4||cnt>cap){const h=$('hint');h.textContent=cnt>cap?'Te veel gekozen: kies Weinig, of zoom in en tik precies op de stoel':'Niets gevonden: kies Veel, of tik precies op de stoel';h.style.display='block';return}
  /* close the small gaps inside it (an ornate chair back), then soften the edge */
@@ -958,7 +958,7 @@ let segC=null;function getSeg(){if(PM)return PM;if(smart&&segAI!=='fout')return 
 function render(){const rT0=performance.now();try{render0()}finally{const t=performance.now();if(t-rT0>120){blkA=rT0-60;blkB=t}}}
 let PRE=null;const OID=new WeakMap();let oidN=0;const oid=o=>{if(!o||typeof o!=='object')return 0;if(!OID.has(o))OID.set(o,++oidN);return OID.get(o)};
 const preKey=()=>JSON.stringify([Object.keys(S).filter(k=>k!=='bg'&&k!=='ppl').map(k=>[k,S[k]]),preset,bwS,liner,lipc,lashL,SPOTS,manual,placed,focus,W,H,!!S.bg,fMe])+'|'+oid(base)+'|'+oid(F)+'|'+oid(LMK)+'|'+oid(R0)+'|'+oid(PM);
-function render0(){BC=null;bcPend=0;
+function render0(){BC=null;bcPend=0;VEILP=0;
  var samp=(A,x,y)=>{x=x<0?0:x>W-1?W-1:x;y=y<0?0:y>H-1?H-1:y;const x0=x|0,y0=y|0,x1=Math.min(x0+1,W-1),y1=Math.min(y0+1,H-1),fx=x-x0,fy=y-y0,a=A[y0*W+x0],b=A[y0*W+x1],c=A[y1*W+x0],d=A[y1*W+x1];return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy};/* always ready, also when you save right after gumming with yourself moved */
 const UMr=UM?UM.slice():null;
  if(!base)return;const n=W*H,sc=Math.max(W,H)/1000;
@@ -1251,7 +1251,7 @@ const UMr=UM?UM.slice():null;
     vsk(i);R[i]=Math.max(0,Math.min(255,R[i]+t*(BR[I]-br)));G[i]=Math.max(0,Math.min(255,G[i]+t*(BG[I]-bg)));B[i]=Math.max(0,Math.min(255,B[i]+t*(BB[I]-bb)))}}}
   /* black veil in front of a dark wall: the cut-out takes it for wall. Where the person models do see something of you, and it is clearly darker than the wall
      right beside it and not reddish (hair, skin), it is veil: as dark as it was in front of the old wall, the rest see-through */
-  if(veil&&sc2&&F&&VZ&&VZ.length===n&&bgMode!=='vervagen'){let vn=0;for(let i=0;i<n;i++)vn+=VT[i];
+  if(veil&&sc2&&F&&VZ&&VZ.length===n&&bgMode!=='vervagen'){let vn=0;for(let i=0;i<n;i++)vn+=VT[i];VEILP=vn>e.rx*e.rx*3.5?1:0;
    if(vn>e.rx*e.rx*3.5){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oL=new Float32Array(n4),oW=new Float32Array(n4),k=Math.max(2,Math.round(Math.max(w4,h4)/50));
     for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(VZ[i]<.12){oW[j]=1;oL[j]=lum(R0[i],G0[i],B0[i])}}
     const bL=blurD(oL,w4,h4,k),bW=blurD(oW,w4,h4,k),Z=blurD(VZ,W,H,3),rs=blurD(R0,W,H,2),gs=blurD(G0,W,H,2),L1=new Float32Array(n);for(let i=0;i<n;i++)L1[i]=lum(R0[i],G0[i],B0[i]);const Ls=blurD(L1,W,H,1);
