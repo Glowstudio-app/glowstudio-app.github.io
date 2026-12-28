@@ -1245,7 +1245,7 @@ const UMr=UM?UM.slice():null;
       const d=Math.max(4,Math.round(e.rx*.15)),dl=Math.max(30,lb*.6),dkp=(X,Y)=>{if(X<0||Y<0||X>=W||Y>=H)return 0;const k=Y*W+X;return lum(R0[k],G0[k],B0[k])<dl?1:0};
       if(dkp(x,y-d)+dkp(x,y+d)+dkp(x-d,y)+dkp(x+d,y)>=2)wB=0}}
     if(dk&&HAIR&&(HAIR[i]>.3||HB[i]>.3)){wl=0;wB=0}/* near your hair on a dark wall, dark hair and wall look alike: leave it */
-    let t=Math.max(t0*(1-m*.5),wl)*(dk?posN:pos);t=Math.max(t,wB);if(UM&&UM[i]>.05){t*=1-Math.min(1,UM[i]*1.5);wB*=1-Math.min(1,UM[i]*1.5)}/* what you painted back with Erbij stays */if(t<.02)continue;if(!dk&&t0>.12&&m<.9)VT[i]=1;
+    let t=Math.max(t0*(1-m*.5),wl)*(dk?posN:pos);t=Math.max(t,wB);if(!dk&&t0>.12&&m<.9&&t>=.02)VT[i]=1/* counted before your own strokes, so painting never switches the veil step off */;if(UM&&UM[i]>.05){t*=1-Math.min(1,UM[i]*1.5);wB*=1-Math.min(1,UM[i]*1.5)}/* what you painted back with Erbij stays */if(t<.02)continue;
     const X=Math.round(x*ss+ox),Y=Math.round(y*ss+oy);if(X<0||Y<0||X>=W||Y>=H)continue;const I=Y*W+X;
     vsk(i);if(wB>.02&&wB>=t-.001){R[i]+=wB*(BR[I]-R[i]);G[i]+=wB*(BG[I]-G[i]);B[i]+=wB*(BB[I]-B[i]);continue}/* bare wall: simply the new background */
     vsk(i);R[i]=Math.max(0,Math.min(255,R[i]+t*(BR[I]-br)));G[i]=Math.max(0,Math.min(255,G[i]+t*(BG[I]-bg)));B[i]=Math.max(0,Math.min(255,B[i]+t*(BB[I]-bb)))}}}
@@ -1308,6 +1308,7 @@ const UMr=UM?UM.slice():null;
      if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
      Mb[i]=m+(1-m)*sm(lo,lo+.15,BF[i])*Math.min(1,WZ[j]*6)}}}}
   /* black lace held above you (a parasol, a lace hat): through its little holes you see the new background, not the old grey wall */
+  const CN=UM?new Float32Array(n):null/* where the lace of a parasol was worked out: painting over it with Erbij keeps that, no dark bands */;
   if(canopy&&sc2&&bgMode!=='vervagen'){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4),pL=new Float32Array(n4),pW=new Float32Array(n4);
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(Mb[i]>.95){oW[j]=1;oR[j]=R0[i];oG[j]=G0[i];oB[j]=B0[i]}else if(Mb[i]<.5){pW[j]=1;pL[j]=lum(R0[i],G0[i],B0[i])}}
    const rr=Math.max(4,Math.round(Math.max(w4,h4)/14)),tR=blurD(oR,w4,h4,rr),tG=blurD(oG,w4,h4,rr),tB=blurD(oB,w4,h4,rr),tW=blurD(oW,w4,h4,rr),rp=Math.max(2,Math.round(e.rx*.3/q)),r3=Math.max(2,Math.round(rr/4)),uR=blurD(oR,w4,h4,r3),uG=blurD(oG,w4,h4,r3),uB=blurD(oB,w4,h4,r3),uW=blurD(oW,w4,h4,r3),sL=blurD(pL,w4,h4,rp),sP=blurD(pW,w4,h4,rp);
@@ -1319,11 +1320,11 @@ const UMr=UM?UM.slice():null;
     const cdf=(a1,a2,a3,lq)=>Math.hypot(r/(l+8)-a1/(lq+8),g/(l+8)-a2/(lq+8),b/(l+8)-a3/(lq+8));if(uW[j]>.05){const k3=uW[j],vr=uR[j]/k3,vg=uG[j]/k3,vb=uB[j]/k3,lv=lum(vr,vg,vb);if(lv>=18&&cdf(vr,vg,vb,lv)<cdf(wr,wg,wb,lw)){wr=vr;wg=vg;wb=vb;lw=lv}}if(lw<18)continue;const rho=l/lw;
     /* only inside something mostly dark (black lace), never at a light hairline */
     const dl=sP[j]>.05?sL[j]/sP[j]:255;if(dl>90||dl>.6*lw)continue;
-    const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8)),w=(1-sm(1.3,1.6,rho))*sm(.3,.12,cd)*sm(-.3,-.6,v);if(w<.02)continue;
+    const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8)),w=(1-sm(1.3,1.6,rho))*sm(.3,.12,cd)*sm(-.3,-.6,v);if(w<.02)continue;if(CN)CN[i]=w;
     /* the holes let the new background through, the threads stay black */
     const m=Mb[i],nm=m+(Math.min(1,sm(.2,.9,rho))-m)*w;if(nm-m<.01)continue;if(nm>.995){Mb[i]=1;continue}const f=Math.max(0,Math.min(1,(l-nm*lw)/((1-nm)*(l+1))));R[i]=r*f;G[i]=g*f;B[i]=b*f;Mb[i]=nm}}}
   /* what you painted by hand always wins over the automatic clean-up */
-  if(UM)for(let i=0;i<n;i++){const q=UM[i];if(q>.02)Mb[i]*=1-q;else if(q<-.02)Mb[i]+=(1-Mb[i])*Math.min(1,-q*2.5)/* half a stroke of Weg already takes the old background away completely */}
+  if(UM)for(let i=0;i<n;i++){const q=UM[i];if(q>.02)Mb[i]*=1-q*(1-CN[i]);else if(q<-.02)Mb[i]+=(1-Mb[i])*Math.min(1,-q*2.5)/* half a stroke of Weg already takes the old background away completely */}
   /* painted back (Erbij) over see-through lace or a veil: the old wall shining through it is not brought back, only the threads;
      only where the cut-out had taken it away, so painting over your own clothes changes nothing */
   VWALL=null;if(UM&&veil&&SG&&sc2&&bgMode!=='vervagen'){let any=0;for(let i=0;i<n;i+=7)if(UM[i]>.05){any=1;break}
@@ -1335,16 +1336,18 @@ const UMr=UM?UM.slice():null;
     const rp=Math.max(3,Math.round(e.rx*2.5/q)),sL=blurD(pL,w4,h4,rp),sP=blurD(pW,w4,h4,rp);
     /* how much fine texture there is: tulle and lace have threads and folds, a painted wall is smooth */
     const L1=new Float32Array(n),L2=new Float32Array(n);for(let i=0;i<n;i++){const l=lum(R0[i],G0[i],B0[i]);L1[i]=l;L2[i]=l*l}const tx=Math.max(2,Math.round(Math.min(W,H)/400)),M1=blurD(L1,W,H,tx),M2=blurD(L2,W,H,tx);
-    for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const u=UM[i];if(!(u>.02))continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=tW[j];if(k<.02)continue;
+    for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const u=UM[i];if(!(u>.02)||CN[i]>.3)continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=tW[j];if(k<.02)continue;
      const z=sm(.02,.12,u)/* the veil right beside you, where the cut-out was unsure, also stays see-through */*(sP[j]>.01?sm(95,65,sL[j]/sP[j]):0);if(z<.02)continue;
      if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
      const wr=tR[j]/k,wg=tG[j]/k,wb=tB[j]/k,lw=lum(wr,wg,wb);if(lw<18)continue;
      const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b),rho=l/lw;if(r>g*1.15&&r>b*1.25&&l>50)continue;const sk=F?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0/* far below your face: a wide skirt; what you paint back there stays cloth, it is never swapped for the new background again */;if(sk>.02){const v=l*.78,w=sk*z;R[i]+=w*(v-R[i]);G[i]+=w*(v-G[i]);B[i]+=w*(v*1.04-B[i])}/* and it loses the tint of the old wall: dark neutral cloth */if(SG[i]>.8&&r>g*1.06&&r-b>.2*l&&l>60)continue/* your skin under the veil stays skin, also on a wall as beige as skin */;
      const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8));if(rho>1.25){if(cd<.06&&rho<2&&sk<.5){Mb[i]=Math.max(Mb[i],z*sm(.06,.03,cd));VWALL[i]=1}/* the wall itself, a bit lighter right next to you: the new background */;continue}
      const wt=z*(rho<.5?1:sm(.35,.15,cd));if(wt<.02)continue;
-     if(rho>=.45&&!(HAIR&&HAIR[i]>.3)&&lw>45){/* the veil stays solid where you painted it, but the old wall you saw through it is swapped for the new background:
+     const red=(r+6)/(g+6),wred=(wr+6)/(wg+6)/* the wall's own colour still in it, and not hair or skin: old wall seen through tulle, also where the tulle is dark */,
+      tl=rho<.45?sm(.12,.3,rho)*sm(.16,.08,cd)*sm(1.1,1.03,red/wred):1;
+     if((rho>=.45||tl>.02)&&!(HAIR&&HAIR[i]>.3&&red>1.12)&&lw>30){/* the veil stays solid where you painted it, but the old wall you saw through it is swapped for the new background:
         a black veil lets through about as much wall light as it shows, so that share of the wall becomes the new background */
-     const t=sm(.45,.95,rho)*wt;if(t<.02)continue;{const sd=Math.sqrt(Math.max(0,M2[i]-M1[i]*M1[i]))/(M1[i]+8);const bw=Math.max(rho>.7?sm(.035,.015,sd):0,sm(.82,.92,rho)*sm(.06,.035,cd)*sm(.07,.04,sd))*(1-sk);if(bw>.02){Mb[i]=Math.max(Mb[i],wt*bw);VWALL[i]=1;if(bw>.9)continue}}/* plain smooth wall next to the veil, no threads: the new background */
+     const t=tl*wt;if(t<.02)continue;{const sd=Math.sqrt(Math.max(0,M2[i]-M1[i]*M1[i]))/(M1[i]+8);const rm=M1[i]/lw/* measured over a few pixels, so the tulle gets no speckles */;const bw=Math.max(sm(.84,.95,rm)*sm(.035,.015,sd),sm(.86,.95,rm)*sm(.06,.035,cd)*sm(.07,.04,sd))*(1-sk);if(bw>.02){Mb[i]=Math.max(Mb[i],wt*bw);VWALL[i]=1;if(bw>.9)continue}}/* plain smooth wall next to the veil, no threads: the new background */
      /* Erbij means: the cloth comes back, as cloth. The old wall light seen through the black tulle or veil is taken out, so it becomes dark tulle,
         never grey wall and never a hole again after Klaar */
      const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y);const I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,ww=sm(.85,1.05,rho)/* as light as the bare wall: nothing of the veil there */,sb=I<0?0:Math.min(1,rho)*(.85+.15*ww)*(1-.65*sk*(1-ww))/* bare wall you brushed past stays the new background */,dk=l*.03*(1-ww);
