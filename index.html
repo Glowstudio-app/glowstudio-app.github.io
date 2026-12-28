@@ -905,7 +905,7 @@ function segment(){if(!F)return null;const P=F.P,fw=F.fw,sc=Math.min(1,260/Math.
  return blurD(A,W,H,1)}
 /* smart brush: how far each pixel's colour is from your own colours (face, hair, clothes) */
 /* "Tik weg": one tap removes everything joined to that spot with the same colour, such as a chair frame */
-let tapW=null,wtol=1,VEILP=0/* a clear veil in this photo: Tik weg then stays small and close to your finger */;
+let tapW=null,wtol=1,VTG=null/* where the veil is see-through: Tik weg leaves it alone */,VEILP=0/* a clear veil in this photo: Tik weg then stays small and close to your finger */;
 function wand(x,y){if(!base||!R0)return;x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;
  const n=W*H,SG=smart?getSeg():null,Yr=new Float32Array(n),Cb=new Float32Array(n),Cr=new Float32Array(n);
  for(let i=0;i<n;i++){const l=R0[i]*.299+G0[i]*.587+B0[i]*.114;Yr[i]=l;Cb[i]=(B0[i]-l)*.564;Cr[i]=(R0[i]-l)*.713}
@@ -916,17 +916,22 @@ function wand(x,y){if(!base||!R0)return;x=Math.round(x);y=Math.round(y);if(x<0||
  const vis=i=>{let a=SG?SG[i]:1;if(UM){const q=UM[i];a=q>0?a+(1-a)*q:a*(1+q)}return a>.12};
  const fc=F?(i=>{const lx=i%W-F.x0,ly=((i/W)|0)-F.y0;return lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.3}):()=>false;
  if(!vis(s0)){const h=$('hint');h.textContent='Dit stuk is al weg';h.style.display='block';return}
+ /* Tik weg is for things like a chair: in a photo with a veil, the veil (where it is see-through, around your head and shoulders) and what both recognitions are sure is you (your skirt) are never taken */
+ const KP=(()=>{if(!VTG||VTG.length!==n||!F)return null;const e=ell(),yl=F.y0+F.h*2.2;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;if(c<e.rx*e.rx*1.8)return null;
+  const P=new Float32Array(n);for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)P[i]=1;return blurD(P,W,H,Math.max(3,Math.round(e.rx*.15)))})(),
+  SU=KP&&SURE&&SURE.length===n?SURE:null/* only in a photo with a veil: a chair can be 'sure' too */,keep=i=>(KP&&KP[i]>.04)||(SU&&SU[i]);
+ if(keep(s0)){const h=$('hint');h.textContent='Tik weg laat je sluier en jurk staan. Wil je hier toch iets weg? Gebruik dan Weg';h.style.display='block';return}
  const A=new Uint8Array(n),st=[y*W+x],cap=n*.3;A[y*W+x]=1;let cnt=1;
  while(st.length){const i=st.pop(),px=i%W,py=(i/W)|0;
   for(const j of [px>0?i-1:-1,px<W-1?i+1:-1,py>0?i-W:-1,py<H-1?i+W:-1]){if(j<0||A[j])continue;
-   if(!vis(j)||fc(j)||!dS(j)||dist(i,j)>TN)continue;if(vl&&Math.hypot(j%W-x,((j/W)|0)-y)>rm)continue;A[j]=1;cnt++;st.push(j)}
+   if(!vis(j)||fc(j)||keep(j)||!dS(j)||dist(i,j)>TN)continue;if(vl&&Math.hypot(j%W-x,((j/W)|0)-y)>rm)continue;A[j]=1;cnt++;st.push(j)}
   if(cnt>cap)break}
  if(cnt<4||cnt>cap){const h=$('hint');h.textContent=cnt>cap?'Te veel gekozen: kies Weinig, of zoom in en tik precies op de stoel':'Niets gevonden: kies Veel, of tik precies op de stoel';h.style.display='block';return}
  /* close the small gaps inside it (an ornate chair back), then soften the edge */
  const rc=Math.max(2,Math.round(Math.min(W,H)/250)),Fm=new Float32Array(n);for(let i=0;i<n;i++)Fm[i]=A[i];let D=blurD(Fm,W,H,rc);for(let i=0;i<n;i++)D[i]=D[i]>.12?1:0;D=blurD(D,W,H,rc);
  for(let i=0;i<n;i++)Fm[i]=A[i]||(D[i]>.88&&vis(i))?1:0;const Bm=blurD(Fm,W,H,2);
  UNDO.push(UM?UM.slice():null);if(UNDO.length>6)UNDO.shift();if(!UM)UM=new Float32Array(n);
- for(let i=0;i<n;i++){const w=Math.min(1,Bm[i]*2.2);if(w>.01&&!fc(i))UM[i]+=(-1-UM[i])*w}
+ for(let i=0;i<n;i++){const w=Math.min(1,Bm[i]*2.2)*(KP?1-Math.min(1,KP[i]*4):1);if(w>.01&&!fc(i)&&!(SU&&SU[i]))UM[i]+=(-1-UM[i])*w}
  schedule();setTimeout(drawGuide,60)}
 /* "Randen netjes": one sweep along every edge of you, taking away what looks like the old background (double edges, grey halo) */
 /* a small 'hole' of background inside you, with the same colour as what is around it (white top on a white wall) is part of you: close it.
@@ -1221,7 +1226,7 @@ const UMr=UM?UM.slice():null;
   if(sc2&&bgMode==='foto'&&tool==='bg'){const pc=document.createElement('canvas');pc.width=W;pc.height=H;const pg=pc.getContext('2d'),id=pg.createImageData(W,H),o=id.data;
    for(let i=0,j=0;i<n;i++,j+=4){const a=1-Mb[i],t=match?a:0;o[j]=R[i]*(1+(mr-1)*t);o[j+1]=G[i]*(1+(mg-1)*t);o[j+2]=B[i]*(1+(mb-1)*t);o[j+3]=a*255}pg.putImageData(id,0,0);PL=pc}else PL=null;
   const VSF=new Uint8Array(W*H),VSR=new Float32Array(W*H),VSG=new Float32Array(W*H),VSB=new Float32Array(W*H),vsk=i=>{if(!VSF[i]){VSF[i]=1;VSR[i]=R[i];VSG[i]=G[i];VSB[i]=B[i]}}/* what the see-through steps changed, and how it looked before */;/* see-through cloth (a veil, tulle): the old wall shines through it; swap that part for the new background */
-  const VT=new Float32Array(n);if(veil&&sc2&&bgMode!=='vervagen'){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4);
+  const VT=new Float32Array(n);VTG=VT;if(veil&&sc2&&bgMode!=='vervagen'){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4);
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(Mb[i]>.95){oW[j]=1;oR[j]=R0[i];oG[j]=G0[i];oB[j]=B0[i]}}
    const rr=Math.max(4,Math.round(Math.max(w4,h4)/14)),sR=blurD(oR,w4,h4,rr),sG=blurD(oG,w4,h4,rr),sB=blurD(oB,w4,h4,rr),sW=blurD(oW,w4,h4,rr),mv=moveOn(),ox=mv?mvX():0,oy=mv?mvY():0,ss=mv?pS:1;
    /* the wall also measured close by: where sunlight or a shadow falls on the wall, the wall right behind the veil can differ from the wall further away */
