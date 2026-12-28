@@ -268,6 +268,7 @@ let OLDM=null,SUR2=null,SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=n
    /* what both recognitions are sure of is you: the shadow step below may not take it (a dark skirt) */
    {SURE=new Uint8Array(W*H);for(let i=0;i<m.length;i++)SURE[i]=m[i]>.95&&mo[i]>.95?1:0}
    /* the website's second model is only half sure of a lace umbrella: count that as yes */
+   const moW=mo.slice();
    for(let i=0;i<mo.length;i++)mo[i]=sm(.15,.38,mo[i]);
    VZ=new Float32Array(W*H);for(let i=0;i<m.length;i++)VZ[i]=Math.max(m[i],mo[i]);OLDM=mo.slice();SUR2=new Uint8Array(W*H);for(let i=0;i<m.length;i++)SUR2[i]=(m[i]>.95&&mo[i]>.25&&lum(R0[i],G0[i],B0[i])<208)||(m[i]>.6&&mo[i]>.9)?1:0;
    const sc=Math.min(1,500/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc)),D=new Float32Array(w*h);
@@ -276,7 +277,23 @@ let OLDM=null,SUR2=null,SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=n
    /* from the sure middle, the whole held thing is followed to its own edge */
    {const st=[],ds=new Int16Array(w*h);for(let j=0;j<K0.length;j++)if(K0[j])st.push(j);let hd=0;while(hd<st.length){const j=st[hd++],x=j%w;if(ds[j]>re*6)continue;for(const k of [x>0?j-1:-1,x<w-1?j+1:-1,j-w,j+w])if(k>=0&&k<w*h&&!K0[k]&&D[k]){K0[k]=1;ds[k]=ds[j]+1;st.push(k)}}}
    const K=blurD(K0,w,h,2);let cnt=0;for(let j=0;j<K.length;j++)if(K[j]>.02&&D[j])cnt++;
-   if(cnt>w*h*.002)for(let Y=0;Y<H;Y++){const y=Math.min(h-1,(Y*sc)|0);for(let X=0;X<W;X++){const j=y*w+Math.min(w-1,(X*sc)|0);if(K[j]>.02){const i=Y*W+X,a=mo[i]*Math.min(1,K[j]*2.5);if(a>m[i])m[i]=a}}}}catch(e){segErrO=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,60)}}
+   if(cnt>w*h*.002)for(let Y=0;Y<H;Y++){const y=Math.min(h-1,(Y*sc)|0);for(let X=0;X<W;X++){const j=y*w+Math.min(w-1,(X*sc)|0);if(K[j]>.02){const i=Y*W+X,a=mo[i]*Math.min(1,K[j]*2.5);if(a>m[i])m[i]=a}}}
+   /* a copy of the photo (sent through an app, colours changed) makes the second model doubt a held umbrella a little more, and half of it fell away.
+      Only then: the weak answer around and above your head is taken whole, small gaps closed. When the umbrella was already found, nothing changes */
+   {const bh=y1-y0,yM=Math.min(h,Math.round((y0+bh*.3)*sc)),A=new Float32Array(w*h),IX=(x,y)=>Math.min(H-1,((y+.5)/sc)|0)*W+Math.min(W-1,((x+.5)/sc)|0);let all=0,miss=0,dk=0;
+    for(let y=0;y<yM;y++)for(let x=0;x<w;x++){const i=IX(x,y);if(moW[i]>.12){A[y*w+x]=1;all++;if(m[i]<.6){miss++;if(lum(R0[i],G0[i],B0[i])<90)dk++}}}
+    const fa=bh*bh*.01*sc*sc;window.__umb={all:all/fa,miss:miss/fa,dk:dk/Math.max(1,miss)};
+    if(miss>fa*.35&&miss>all*.26&&dk>miss*.2){let rc=Math.max(3,Math.round(bh*sc*.035)),dil=(B,v)=>{let o=new Float32Array(w*h),q=new Float32Array(w*h);const R=rc;
+      /* square grow (v=1) or shrink (v=0) with a running count */
+      const line=(I,O,st,stp,len)=>{let c=0;for(let k=0;k<Math.min(R,len);k++)if(I[st+k*stp]===v)c++;for(let k=0;k<len;k++){if(k+R<len&&I[st+(k+R)*stp]===v)c++;if(k-R-1>=0&&I[st+(k-R-1)*stp]===v)c--;O[st+k*stp]=c>0?v:1-v}};
+      for(let y=0;y<h;y++)line(B,o,y*w,1,w);for(let x=0;x<w;x++)line(o,q,x,w,h);return q};
+     const C=dil(dil(A,1),0),LL=new Float32Array(w*h);
+     /* lace has a pattern, the umbrella's shadow on the wall is smooth: only the lace is taken */
+     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=IX(x,y);LL[y*w+x]=lum(R0[i],G0[i],B0[i])}
+     const L2=blurD(LL,w,h,2),TX=blurD(LL.map((v,j)=>Math.abs(v-L2[j])),w,h,2);let tx=0,tn=0;for(let j=0;j<yM*w;j++)if(A[j]&&LL[j]<90){tx+=TX[j];tn++}const tt=tx/Math.max(1,tn)*.8;window.__umb.tt=tt;
+     for(let j=0;j<C.length;j++)if(TX[j]<tt)C[j]=0;rc=Math.max(2,Math.round(bh*sc*.012));{const c2=dil(dil(C,1),0);C.set(c2)}rc=1;{const c3=dil(dil(C,0),1);C.set(c3)}
+     const S=blurD(C,w,h,1);window.__umb.on=1;
+     for(let Y=0;Y<H;Y++){const y=Math.min(h-1,(Y*sc)|0);if(y>=yM)break;for(let X=0;X<W;X++){const i=Y*W+X,v=S[y*w+Math.min(w-1,(X*sc)|0)];if(v>m[i])m[i]=v}}}}}catch(e){segErrO=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,60)}}
   /* the uncertain edge, decided by colour; worked out on a smaller grid so it stays light on phones */
   try{const sc=Math.min(1,700/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc)),n=w*h;
    const r=new Float32Array(n),g=new Float32Array(n),b=new Float32Array(n),bin=new Float32Array(n);
