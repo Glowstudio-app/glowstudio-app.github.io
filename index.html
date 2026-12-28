@@ -1366,6 +1366,17 @@ const UMr=UM?UM.slice():null;
     if(ob&&UM&&UM[i]>.02&&VWALL&&VWALL[i]){fg[j]=tr;fg[j+1]=tg;fg[j+2]=tb}/* wall beside the veil that you painted over: no grey rim of the old wall */
     bgc[j]=r+(tr-r)*kk;bgc[j+1]=g+(tg-g)*kk;bgc[j+2]=b+(tb-b)*kk}
    BC={fg,bg:bgc,UMr,mv:moveOn()?[mvX(),mvY(),pS]:null}}
+  /* denser tulle: in a photo with a veil, the veil, the umbrella and its ruffles let less of the new background through; what is no longer let through becomes dark cloth, not grey old wall */
+  if(veil&&sc2&&F&&VZ&&VZ.length===n&&VTG&&VTG.length===n&&bgMode!=='vervagen'){const yl=F.y0+F.h*2.2,yb=F.y0+F.h*2.8,yu=F.y0+F.h*.25;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;
+   if(c>=e.rx*e.rx*1.8){const Z=blurD(VZ,W,H,2),FO=F.m.oval,MB=blurD(Mb,W,H,Math.max(3,Math.round(e.rx*.1))),PB=PM&&PM.length===n?blurD(PM,W,H,2):null/* open air just beside you (around a hair piece) stays clear: only holes inside lace and tulle get denser */;
+    for(let y=0,i=0;y<yb&&y<H;y++)for(let x=0;x<W;x++,i++){const m=Mb[i];const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&FO[ly*F.w+lx]>.05)continue;
+     /* above your head (the umbrella): the grey of the old wall seen through the lace goes, the black lace and the light ribs stay */
+     if(y<yu&&Z[i]>.3&&m<.98){const r=R[i],g=G[i],b=B[i],l=lum(r,g,b),l0=lum(R0[i],G0[i],B0[i]),w=sm(.3,.6,Z[i])*(1-sm(70,100,l0))*sm(2,10,B0[i]-R0[i])*(1-sm(.85,.95,MB[i]))*(1-m)/* only what is mostly umbrella, and dark in the photo itself */;if(w>.02){/* the wall seen between the lace threads becomes a hole (the new background), the threads stay black */const h=w*sm(16,40,l0)*.9,nm=m+(1-m)*h,v=Math.min(l*.5,14),o=1-nm;R[i]=v;G[i]=v;B[i]=v*1.05;if(o<.999){}Mb[i]=nm}}
+     /* beside you, under the veil: light old wall (a patch of sunlight) seen through the black tulle becomes dark tulle; skin stays */
+     if(y>=yu&&m<.98){const r=R[i],g=G[i],b=B[i],l=lum(r,g,b),r0=R0[i],g0=G0[i],b0=B0[i],l0=lum(r0,g0,b0),w=sm(.12,.35,Z[i])*(1-sm(.85,.95,MB[i]))*sm(42,62,l0)*(1-sm(100,125,l0))*(Math.abs(r0-g0)<.06*l0&&g0-b0>.12*l0?1:0)*(1-m)/* the yellowish grey of the sunlit wall; skin, the corset and gloves have other colours */;if(w>.02){const v=Math.min(l*.3,26);R[i]=r+w*(v-r);G[i]=g+w*(v-g);B[i]=b+w*(v*1.04-b)}}
+     if(m<.02||m>.995&&Z[i]<.3)continue;
+     let k=.45*(1-sm(.9,.98,MB[i]))*(1-sm(70,120,lum(R0[i],G0[i],B0[i])))*(y<yu?(PB?sm(.6,.9,PB[i]):0):1)/* above your head only the umbrella itself, that the recognition is sure of; not the air around a hair piece *//* only where the photo itself was dark there (black tulle): around a hair piece in front of a light wall nothing changes */*sm(.2,.5,Z[i])*(1-sm(yl,yb,y));if(UM&&UM[i]<0)k*=1-Math.min(1,-UM[i]*2);if(k<.02)continue;
+     const nm=m*(1-k),o=1-nm,dk=Math.min(22,lum(R[i],G[i],B[i])*.6);R[i]=(R[i]*(1-m)+dk*(m-nm))/o;G[i]=(G[i]*(1-m)+dk*(m-nm))/o;B[i]=(B[i]*(1-m)+dk*1.08*(m-nm))/o;Mb[i]=nm}}}
   if(sc2&&moveOn()){const A=new Float32Array(n);for(let i=0;i<n;i++){const p=1-Mb[i];A[i]=p;if(match&&p>0){R[i]*=1+(mr-1)*p;G[i]*=1+(mg-1)*p;B[i]*=1+(mb-1)*p}}
    const ox=mvX(),oy=mvY(),R1=new Float32Array(n),G1=new Float32Array(n),B1=new Float32Array(n);
    for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const sx=(x-ox)/pS,sy=(y-oy)/pS,br=BR[i],bgc=BG[i],bb=BB[i];let a=0;if(sx>=0&&sy>=0&&sx<=W-1&&sy<=H-1)a=samp(A,sx,sy);
