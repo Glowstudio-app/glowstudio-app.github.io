@@ -203,7 +203,7 @@ let WEBCPU=false;try{WEBCPU=window.top===window}catch(e){}
 function loadFL(){return (async()=>{const tv=await import('./mp/tv/vision_bundle.mjs'),base=new URL('mp/tv/',location.href).href;
  const lm=await tv.FaceLandmarker.createFromOptions({wasmLoaderPath:base+'vision_wasm_internal.js',wasmBinaryPath:base+'vision_wasm_internal.wasm'},{
   baseOptions:{modelAssetPath:new URL('mp/face_landmarker.task',location.href).href,delegate:'CPU'},runningMode:'IMAGE',numFaces:4,minFaceDetectionConfidence:.4,minFacePresenceConfidence:.4,minTrackingConfidence:.4});
- let cb=null;return{onResults(f){cb=f},setOptions(){},initialize:async()=>{},reset(){},send:async({image})=>{const r=lm.detect(image);if(cb)cb({multiFaceLandmarks:r.faceLandmarks||[]})}}})()}
+ let cb=null;return{close(){lm.close()},onResults(f){cb=f},setOptions(){},initialize:async()=>{},reset(){},send:async({image})=>{const r=lm.detect(image);if(cb)cb({multiFaceLandmarks:r.faceLandmarks||[]})}}})()}
 function loadMP(){if(fmReady)return fmReady;
  if(WEBCPU){fmReady=loadFL().then(f=>{fm=f;fm.onResults(r=>{const c=fmCb;fmCb=null;if(c)c(r)})});fmReady.catch(()=>{fmReady=null});return fmReady}
  fmReady=new Promise((ok,no)=>{if(window.FaceMesh)return ok();const s=document.createElement('script');s.src='mp/face_mesh.js';s.onload=ok;s.onerror=()=>no(new Error('script'));document.head.appendChild(s)})
@@ -231,7 +231,7 @@ const Lp2=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 async function autoFind(){const id=base;for(const f of [.55,.36]){const s=Math.round(Math.min(W,H)*f),st=Math.max(1,Math.round(s/2)),rs=[];
   for(let y=0;y<=Math.max(0,H*.8-s/2);y+=st)for(let x=0;x<=W-s+st-1;x+=st)rs.push({x:Math.max(0,Math.min(x,W-s)),y:Math.max(0,Math.min(y,H-s)),w:s,h:s});
   rs.sort((a,b)=>Math.abs(a.x+s/2-W/2)-Math.abs(b.x+s/2-W/2)||a.y-b.y);
-  for(const r of rs){if(id!==base||LMK)return;if(await detect(r))return}}}
+  for(const r of rs){if(id!==base||LMK||mp==='fout')return;if(await detect(r))return}}}
 /* MediaPipe Selfie Segmentation: the whole person (hair, arms, clothes) apart from the background */
 const SSF={'selfie_segmentation.binarypb':'ss_graph.wasm','selfie_segmentation.tflite':'ss_model.wasm','selfie_segmentation_landscape.tflite':'ss_land.wasm'};
 let segErrO='',segM=1,ssFrame=null,ssReady=null,ssN=0,DEC=null,PM=null,segAI='uit',segErr='';const ssCbs={};
@@ -388,11 +388,14 @@ let OLDM=null,SUR2=null,SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=n
   PM=fillHoles(gfOk?m:blur(m,1));DEC=DECn;segC=null;QF=null;segAI='ok'})
  .catch(e=>{if(id===base){segAI='fout';segErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,90)}}).then(()=>{if(id===base){$('busy').classList.remove('on');$('busy').textContent='Bezig…';toast(segAI==='ok'?'✓ Persoon herkend':'Persoon niet herkend · gewone uitsnede wordt gebruikt',segAI==='ok'?2500:5000);drawPanel();drawGuide();schedule()}})}
 function toast(t,ms,fn){const b=$('toast'),h=$('hint'),off=()=>{b.classList.remove('on','act');b.onclick=null;if(h)h.style.visibility=''};b.textContent=t;b.classList.add('on');b.classList.toggle('act',!!fn);b.onclick=fn?e=>{e.stopPropagation();clearTimeout(b._t);off();fn()}:null;if(h)h.style.visibility='hidden';clearTimeout(b._t);b._t=setTimeout(off,ms)}
+/* the recognition got stuck (phone short of memory, or a hiccup while loading): throw it away and start a fresh one */
+let fmTry=0,ownPl=0/* you chose Zelf plaatsen: leave your own placing alone */;function resetFM(){const o=fm;fm=null;fmReady=null;fmCb=null;try{if(o&&o.close)o.close()}catch(e){}}
 async function detect(rect){const id=base;mp=fmReady?'zoeken':'laden';status();
  try{const fs=await runMesh(rect);if(id!==base)return false;if(fs.length){fs[0]=await refine(fs[0]);if(id!==base)return false}
   if(fs.length){if(rect)FACES=FACES.filter(f=>Math.hypot(f.c[0]-fs[0].c[0],f.c[1]-fs[0].c[1])>fs[0].fw*.3).concat(fs);else FACES=fs;useFace(rect?fs[0]:FACES[0]);mp='ok';toast('✓ Gezicht herkend',2500)}else if(!LMK)mp='geen';
   status();return fs.length>0}
- catch(e){if(id===base){mp='fout';fmErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,80);if(!rect)toast('Gezicht herkennen lukte niet ('+fmErr+')',9000);status()}return false}}
+ catch(e){if(id===base&&fmTry<2){fmTry++;resetFM();await new Promise(ok=>setTimeout(ok,500*fmTry));return id===base?detect(rect):false}
+  if(id===base){resetFM();mp='fout';fmErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,80);if(!rect)toast('Gezicht herkennen lukte niet ('+fmErr+')',9000);status()}return false}}
 let fmErr='';
 function status(){$('busy').textContent=mp==='laden'?'Gezichtsherkenning laden…':mp==='zoeken'?'Gezicht zoeken…':'Bezig…';$('busy').classList.toggle('on',mp==='laden'||mp==='zoeken');drawTools();drawPanel();drawGuide()}
 let guideUntil=0;
@@ -511,7 +514,7 @@ function faceSec(){
  h+=`<p class="ptitle sub">Zelf plaatsen</p><p class="note" style="margin:0">${placed?'':'<b>Tik eerst één keer op je neus.</b> '}Sleep daarna de twee witte rondjes met je vinger op je pupillen. Met de schuifjes stel je nog fijn af.</p>
  <label class="note" for="fs">Grootte</label><input type="range" id="fs" min="0.2" max="3" step="0.02" value="${focus.s}">
  <label class="note" for="fa">Kanteling</label><input type="range" id="fa" min="-45" max="45" step="1" value="${Math.round(focus.a*180/Math.PI)}">`;
- if(mp!=='fout')h+=`<div class="row" style="margin-top:8px"><button class="chip" data-redo="1">Automatisch zoeken</button></div>`;
+ h+=`<div class="row" style="margin-top:8px"><button class="chip" data-redo="1">Automatisch zoeken</button></div>`;
  return h+'</div>'}
 let PL=null,pvq=0,gestT=0;
 function preview(){pvq=0;if(!PL||!bgEl||bgMode!=='foto')return schedule();const g=ctx;g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#16110f';g.fillRect(0,0,W,H);if(bgFlip)g.setTransform(-1,0,0,1,W,0);
@@ -591,7 +594,7 @@ const pclick=e=>{const c=e.target.closest('.chip,.cat');if(!c)return;const d=c.d
  if(d.lsh!==undefined){lashL=+d.lsh;if(!S.makeup)S.makeup=S.contour=3}if(d.ln){liner=d.ln;if(!S.makeup)S.makeup=S.contour=3}if(d.lc){lipc=d.lc;if(!S.makeup)S.makeup=S.contour=3}if(d.p){preset=d.p;S.bw=0;if(!S.filter)S.filter=3}if(d.br!==undefined){brush=+d.br;if(!brush)unzoom();setTimeout(drawGuide,0)}if(d.wt!==undefined)wtol=+d.wt;if(d.sun!==undefined)sunL=+d.sun;if(d.fu!==undefined)fuse=+d.fu;if(d.cl!==undefined)cloth=+d.cl;if(d.wat!==undefined){water=+d.wat;if(water){pS=1;pX=pY=0;poolMe()}else if(poolSet){pS=1;pX=pY=0;poolSet=0}}if(d.shd!==undefined)shadL=+d.shd;if(d.ce)cleanEdges();if(d.bs!==undefined)bsz=+d.bs;if(d.bclr){UNDO.push(UM);UM=null}if(d.undo&&UNDO.length){UM=UNDO.pop();setTimeout(drawGuide,0)}if(d.mreset){pS=1;pX=pY=0;setTimeout(drawGuide,0)}
  if(d.gs)gsub=d.gs;if(d.fs)fsub=d.fs;if(d.vu)SPOTS.pop();if(d.vc)SPOTS=[];if(d.cat)bcat=d.cat;if(d.flip)bgFlip=1-bgFlip;if(d.sb)sbrush=1-sbrush;if(d.sht!==undefined)shT=+d.sht;if(d.vl!==undefined)veil=+d.vl;if(d.fm!==undefined)fMe=+d.fm;if(d.rim!==undefined)rimC=+d.rim;if(d.sgm!==undefined&&+d.sgm!==segM){segM=+d.sgm;if(ssFrame){ssFrame.remove();ssFrame=null}ssReady=null;PM=null;segC=null;QF=null;LIKE=null;segAI='uit';if(smart)aiSeg()}
  if(d.sc){bgMode=d.sc;if(!S.bg)S.bg=1}if(d.smart){smart=1-smart;if(smart)aiSeg()}if(d.rs){PM=null;DEC=null;segC=null;QF=null;LIKE=null;segAI='uit';aiSeg()}if(d.match)match=1-match;if(d.bg){if(d.bg==='foto')$('bgfile').click();else{bgMode=d.bg;if(!S.bg)S.bg=1;if(d.bg==='vervagen'&&S.bg<3)S.bg=3/* clearly blurred, not just a little */}}if(d.ph)loadPhoto(d.ph);
- if(d.man){manual=true;LMK=null;F=null;drawGuide()}if(d.redo){manual=false;detect();return}
+ if(d.man){ownPl=1;manual=true;LMK=null;F=null;drawGuide()}if(d.redo){ownPl=0;fmTry=0;manual=false;detect();return}
  drawTools();drawPanel();if(!bOnly)schedule()};
 $('panel').onclick=$('quick').onclick=pclick;
 {let sd=null;cv.addEventListener('pointerdown',ev=>{sd=tool==='fix'&&fsub==='vlek'&&base&&ev.isPrimary?[ev.clientX,ev.clientY,Date.now()]:null});
@@ -605,7 +608,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Imag
  ctx.drawImage(img,0,0,W,H);base=ctx.getImageData(0,0,W,H);src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').putImageData(base,0,0);
  const n=W*H;R0=new Float32Array(n);G0=new Float32Array(n);B0=new Float32Array(n);
  for(let i=0,j=0;i<n;i++,j+=4){R0[i]=base.data[j];G0[i]=base.data[j+1];B0[i]=base.data[j+2]}
- focus={x:.5,y:.38,s:1,a:0,r:1.3};eyeA=null;zoom=null;placed=false;LIKE=null;scnCache=null;UM=null;UNDO=[];SPOTS=[];SEGM=null;QF=null;bgp=null;PM=null;DEC=null;segAI='uit';pS=1;pX=pY=0;brush=0;FACES=[];LMK=null;F=null;manual=false;
+ focus={x:.5,y:.38,s:1,a:0,r:1.3};eyeA=null;zoom=null;placed=false;LIKE=null;scnCache=null;UM=null;UNDO=[];SPOTS=[];SEGM=null;QF=null;bgp=null;PM=null;DEC=null;segAI='uit';pS=1;pX=pY=0;brush=0;FACES=[];LMK=null;F=null;manual=false;fmTry=0;ownPl=0;
  $('empty').hidden=true;cv.hidden=false;ov.hidden=false;URL.revokeObjectURL(img.src);fitCv();sizeOv();drawPanel();drawGuide();schedule();detect().then(ok=>{if(!ok&&mp!=='fout')autoFind().then(()=>{if(!LMK&&mp==='geen')toast('Geen gezicht gevonden · tik bij Glam op je neus',6000)})}).then(()=>{if(smart)aiSeg()})};
  img.src=URL.createObjectURL(f);e.target.value=''};
 
@@ -664,8 +667,8 @@ const hit=ev=>{if(!face()||!base||!placed||LMK||small()||(brush&&bT()))return -1
 cv.addEventListener('touchstart',ev=>{if(ev.touches.length===1&&hit(ev.touches[0])>=0)ev.preventDefault()},{passive:false});
 cv.addEventListener('touchmove',ev=>{if(drag)ev.preventDefault()},{passive:false});
 cv.addEventListener('pointerdown',ev=>{const k=hit(ev);if(k<0)return;const E=eyePts();drag={k,other:E[1-k]};moved=false;eyeA=null;try{cv.setPointerCapture(ev.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',ev=>{if(!drag)return;moved=true;setEyes(drag.other,toImg(ev));drawGuide();schedule()});
-const endDrag=()=>{if(drag&&moved)drawPanel();drag=null};
+cv.addEventListener('pointermove',ev=>{if(!drag||LMK)return;moved=true;setEyes(drag.other,toImg(ev));drawGuide();schedule()});
+const endDrag=()=>{if(drag&&moved){drawPanel();clearTimeout(eyeT);eyeT=setTimeout(()=>{if(!drag)eyeFind()},900)}drag=null};let eyeT=0;
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 /* brush: paint the cut-out by hand, + keeps you, - removes old background */
 let paint=null;const bOn=()=>brush&&bT()&&base&&placed;
@@ -741,16 +744,19 @@ function placeAt(p,noZoom){const x0=Math.round(p[0]),y0=Math.round(p[1]);let n=0
  if(!noZoom&&sw<150){zoom={x:focus.x,y:focus.y,z:Math.max(1.6,Math.min(6,190/sw))};applyZoom();setTimeout(drawGuide,320)}
  drawPanel();drawGuide();schedule();return w}
 /* tap on the nose when nothing was found: search again in a crop around that point */
-async function tapFind(p){const w=placeAt(p,true),s=Math.max(160,Math.min(Math.max(W,H),w*3.4)),rect={x:Math.round(Math.max(0,Math.min(W-Math.min(s,W),p[0]-s/2))),y:Math.round(Math.max(0,Math.min(H-Math.min(s,H),p[1]-s*.45))),w:Math.round(Math.min(s,W)),h:Math.round(Math.min(s,H))};
- rect.w=rect.h=Math.min(rect.w,rect.h);if(!(await detect(rect))){if(!LMK){mp='geen';manual=true;placeAt(p)}}}
+async function tapFind(p){fmTry=0;const w=placeAt(p,true),s=Math.max(160,Math.min(Math.max(W,H),w*3.4)),rect={x:Math.round(Math.max(0,Math.min(W-Math.min(s,W),p[0]-s/2))),y:Math.round(Math.max(0,Math.min(H-Math.min(s,H),p[1]-s*.45))),w:Math.round(Math.min(s,W)),h:Math.round(Math.min(s,H))};
+ rect.w=rect.h=Math.min(rect.w,rect.h);if(!(await detect(rect))){if(!LMK){if(mp!=='fout')mp='geen';manual=true;placeAt(p)}}}
+/* you showed the app where your eyes are: look for your face once more right there, so everything works as usual again */
+async function eyeFind(){if(LMK||ownPl||!base||!placed||mp==='laden'||mp==='zoeken')return;fmTry=0;const e=ell(),s=Math.round(Math.min(W,H,Math.max(120,e.rx*4.4))),x=Math.round(Math.max(0,Math.min(W-s,e.cx-s/2))),y=Math.round(Math.max(0,Math.min(H-s,e.cy-s/2)));
+ if(!(await detect({x,y,w:s,h:s}))&&!LMK){manual=true;drawPanel();drawGuide()}}
 cv.addEventListener('click',ev=>{if(moved){moved=false;return}if(brush&&bT()&&placed)return;if(!face()||!base)return;const p=toImg(ev);
  if(LMK){const f=FACES.find(f=>f.P!==LMK&&Math.hypot(f.c[0]-p[0],f.c[1]-p[1])<f.fw*.6);if(f)useFace(f);drawPanel();drawGuide();return}
  if(mp==='laden'||mp==='zoeken')return;
- if(!placed&&!eyeA&&!manual&&mp!=='fout'){tapFind(p);return}
+ if(!placed&&!eyeA&&!manual){tapFind(p);return}
  if(!placed&&!eyeA){placeAt(p);return}
  if(!zoom&&!eyeA&&small()){zoom={x:focus.x,y:focus.y,z:Math.max(2,Math.min(6,190*W/cv.getBoundingClientRect().width/(ell().rx*1.84)))};applyZoom();drawPanel();setTimeout(drawGuide,320);return}
  if(!eyeA){const [u,v]=ell().L(p[0],p[1]);if(Math.hypot(u,v)>1.3){placeAt(p);return}eyeA=p;drawGuide();return}
- const a=eyeA;eyeA=null;setEyes(a,p);drawPanel();drawGuide();schedule()});
+ const a=eyeA;eyeA=null;setEyes(a,p);drawPanel();drawGuide();schedule();eyeFind()});
 
 function boxH(s,d,w,h,r){const k=1/(2*r+1);for(let y=0;y<h;y++){const t=y*w;let v=(r+1)*s[t];for(let j=0;j<r;j++)v+=s[t+Math.min(j,w-1)];for(let x=0;x<w;x++){v+=s[t+Math.min(x+r,w-1)]-s[t+Math.max(x-r-1,0)];d[t+x]=v*k}}}
 function boxV(s,d,w,h,r){const k=1/(2*r+1);for(let x=0;x<w;x++){let v=(r+1)*s[x];for(let j=0;j<r;j++)v+=s[Math.min(j,h-1)*w+x];for(let y=0;y<h;y++){v+=s[Math.min(y+r,h-1)*w+x]-s[Math.max(y-r-1,0)*w+x];d[y*w+x]=v*k}}}
