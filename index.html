@@ -518,7 +518,7 @@ function faceSec(){
  return h+'</div>'}
 let PL=null,pvq=0,gestT=0;
 function preview(){pvq=0;if(!PL||!bgEl||bgMode!=='foto')return schedule();const g=ctx;g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#16110f';g.fillRect(0,0,W,H);if(bgFlip)g.setTransform(-1,0,0,1,W,0);
- const iw=bgEl.width,ih=bgEl.height,k=Math.max(W/iw,H/ih)*phZ,w=iw*k,h=ih*k;g.drawImage(bgEl,(W-w)/2+bgX*W,(H-h)/2+bgY*H,w,h);g.setTransform(1,0,0,1,0,0);if(moveOn())g.setTransform(pS,0,0,pS,mvX(),mvY());g.drawImage(PL,0,0);g.restore()}
+ const iw=bgEl.width,ih=bgEl.height,[ez,ex,ey]=bgE(),k=Math.max(W/iw,H/ih)*ez,w=iw*k,h=ih*k;g.drawImage(bgEl,(W-w)/2+ex*W,(H-h)/2+ey*H,w,h);g.setTransform(1,0,0,1,0,0);if(moveOn())g.setTransform(pS,0,0,pS,mvX(),mvY());g.drawImage(PL,0,0);g.restore()}
 /* during a gesture: quick preview every frame, the full picture once you let go */
 const live=()=>{if(!pvq){pvq=1;requestAnimationFrame(preview)}clearTimeout(gestT);gestT=setTimeout(schedule,900)};
 let GRAIN=null,fuse=2,bwS='klassiek',sunL=1,shadL=0,gsub='alles',fsub='light',bcat='foto',bgFlip=0,sbrush=1,bgp=null,SEGM=null,QF=null;
@@ -582,9 +582,9 @@ function drawPanel(){
  const fs=$('fs');if(fs)fs.oninput=()=>{focus.s=+fs.value;drawGuide();schedule()};
  const by=$('by');if(by)by.oninput=()=>{barY=+by.value;schedule()};
  const sz=$('sz');if(sz)sz.oninput=()=>{scnZ=+sz.value;schedule()};
- const pz=$('pz');if(pz)pz.oninput=()=>{phZ=+pz.value;schedule()};
- const px=$('px');if(px)px.oninput=()=>{bgX=+px.value;schedule()};
- const py=$('py');if(py)py.oninput=()=>{bgY=+py.value;schedule()};
+ const pz=$('pz');if(pz)pz.oninput=()=>{phZ=+pz.value;bgFit(1);schedule()};
+ const px=$('px');if(px)px.oninput=()=>{bgX=+px.value;bgFit();schedule()};
+ const py=$('py');if(py)py.oninput=()=>{bgY=+py.value;bgFit();schedule()};
  for(const [id,set] of [['ms',v=>pS=v],['mx',v=>pX=v],['my',v=>pY=v]]){const el=$(id);if(el)el.oninput=()=>{set(+el.value);drawGuide();schedule()}}
  const fa=$('fa');if(fa)fa.oninput=()=>{focus.a=+fa.value*Math.PI/180;drawGuide();schedule()};
 }
@@ -621,8 +621,11 @@ const SEAT={designstoel:1};
 /* a jacuzzi: you are made as big as fits the bath and put in the middle of it; everything of you below the water line goes under water.
    x,y: where you sit; fh: how tall your face is there; x0,x1: the bath (all as a share of the background photo) */
 const POOL={jacuzzi:{x:.46,y:.725,fh:.102,x0:-.1,x1:.88}};
-const poolAt=()=>{const p=POOL[phSel];if(!p||!water||!bgEl||bgMode!=='foto')return null;const k=Math.max(W/bgEl.width,H/bgEl.height)*phZ,w=bgEl.width*k,h=bgEl.height*k,X=u=>{const v=(W-w)/2+bgX*W+u*w;return bgFlip?W-v:v},a=X(p.x0),b=X(p.x1);return{x:X(p.x),y:(H-h)/2+bgY*H+p.y*h,fh:p.fh*h,x0:Math.min(a,b),x1:Math.max(a,b)}};
-function poolMe(){if(!placed||!F)return;let p=poolAt();if(!p)return;/* a wide photo shows only a strip of the background: move it so the bath is in sight */if(p.y>H*.74){const h=bgEl.height*Math.max(W/bgEl.width,H/bgEl.height)*phZ,mx=Math.max(0,(h-H)/2/H);bgY=Math.max(-mx,bgY-(p.y-H*.74)/H);p=poolAt()}
+/* your own background never runs out: where you slide past its edge it zooms in just enough (at most 1.35x) and then stops, so there is no blurry strip. Only when you zoom out on purpose the soft border comes */
+function bgE(hard){if(!bgEl||phZ<.9)return[phZ,bgX,bgY];const k=Math.max(W/bgEl.width,H/bgEl.height),w=bgEl.width*k/W,h=bgEl.height*k/H,z0=Math.max(1,phZ),z=hard?z0:Math.max(z0,Math.min(1.35,Math.max((1+2*Math.abs(bgX))/w,(1+2*Math.abs(bgY))/h))),mx=Math.max(0,(w*z-1)/2),my=Math.max(0,(h*z-1)/2);return[z,Math.max(-mx,Math.min(mx,bgX)),Math.max(-my,Math.min(my,bgY))]}
+function bgFit(hard){const e=bgE(hard);bgX=e[1];bgY=e[2]}
+const poolAt=()=>{const p=POOL[phSel];if(!p||!water||!bgEl||bgMode!=='foto')return null;const [ez,ex,ey]=bgE(),k=Math.max(W/bgEl.width,H/bgEl.height)*ez,w=bgEl.width*k,h=bgEl.height*k,X=u=>{const v=(W-w)/2+ex*W+u*w;return bgFlip?W-v:v},a=X(p.x0),b=X(p.x1);return{x:X(p.x),y:(H-h)/2+ey*H+p.y*h,fh:p.fh*h,x0:Math.min(a,b),x1:Math.max(a,b)}};
+function poolMe(){if(!placed||!F)return;let p=poolAt();if(!p)return;/* a wide photo shows only a strip of the background: move it so the bath is in sight */if(p.y>H*.74){const h=bgEl.height*Math.max(W/bgEl.width,H/bgEl.height)*bgE()[0],mx=Math.max(0,(h-H)/2/H);bgY=Math.max(-mx,bgY-(p.y-H*.74)/H);p=poolAt()}
  const top=F.y0,fh=F.h,wl=Math.min(H*.985,top+fh*1.85),e=ell();let cx=e.cx;const M=PM;if(M&&M.length===W*H){let s=0,sx=0;for(let y=Math.round(top+fh*1.2);y<Math.min(H,wl);y+=4)for(let x=0;x<W;x+=4)if(M[y*W+x]>.5){s++;sx+=x}if(s>50)cx=sx/s}
  pS=Math.max(.2,Math.min(1.6,p.fh/fh));pX=Math.max(-.9,Math.min(.9,(p.x-W/2*(1-pS)-cx*pS)/W));pY=Math.max(-.9,Math.min(.9,(p.y-H*(1-pS)-wl*pS)/H));poolSet=1}
 function seatMe(){if(POOL[phSel]&&water&&pS===1&&!pX&&!pY)return poolMe();if(!SEAT[phSel]||!placed||!bgEl||pS!==1||pX||pY)return;const e=ell();let cx=e.cx;const M=PM;if(M&&M.length===W*H){let s=0,sx=0;for(let y=Math.round(e.cy);y<H;y+=4)for(let x=0;x<W;x+=4){if(M[y*W+x]>.5){s++;sx+=x}}if(s>50)cx=(cx+sx/s)/2}
@@ -713,13 +716,13 @@ cv.addEventListener('touchmove',ev=>{if(pinch||bgp)ev.preventDefault()},{passive
 addEventListener('pointerup',ev=>ptrs.delete(ev.pointerId));addEventListener('pointercancel',ev=>ptrs.delete(ev.pointerId));
 cv.addEventListener('pointerdown',ev=>{if(ev.isPrimary){ptrs.clear();if(pinch){pinch=null;cv.style.transition=ov.style.transition=''}}ptrs.set(ev.pointerId,[ev.clientX,ev.clientY]);
  if(brush===3&&tool==='bg'&&ptrs.size===2){const q=pinchInfo();mdrag={pinch:1,d0:q.d,s0:pS};moved=true;return}
- if(bgGest()){const isP=bgMode==='foto';if(ptrs.size===1){bgp={p:[ev.clientX,ev.clientY],x0:bgX,y0:bgY,go:0};try{cv.setPointerCapture(ev.pointerId)}catch(_){}}else if(ptrs.size===2){const q=pinchInfo();bgp={pinch:1,d0:q.d,z0:isP?phZ:scnZ,m0:q.m,x0:bgX,y0:bgY};moved=true}return}
+ if(bgGest()){const isP=bgMode==='foto';if(ptrs.size===1){bgp={p:[ev.clientX,ev.clientY],x0:bgX,y0:bgY,go:0};try{cv.setPointerCapture(ev.pointerId)}catch(_){}}else if(ptrs.size===2){const q=pinchInfo();bgp={pinch:1,d0:q.d,z0:isP?bgE()[0]:scnZ,m0:q.m,x0:bgX,y0:bgY};moved=true}return}
  if(ptrs.size>1)tapW=null;if(ptrs.size===2&&base&&face()){if(paint){UM=paint.snap;paint=null;setTimeout(drawGuide,0)}drag=null;moved=true;const q=pinchInfo(),z=zoom||{x:.5,y:.5,z:1};pinch={d0:q.d,m0:q.m,z0:z.z,x0:z.x,y0:z.y};cv.style.transition=ov.style.transition='none';return}
  if(ptrs.size>1||!bOn())return;try{cv.setPointerCapture(ev.pointerId)}catch(_){}if(panOn&&zoom&&gumB()){pdrag={p:[ev.clientX,ev.clientY],x0:zoom.x,y0:zoom.y};return}if(brush===3){mdrag={p:[ev.clientX,ev.clientY],x0:pX,y0:pY};return}if(brush===4){tapW={p:[ev.clientX,ev.clientY],xy:unmove(toImg(ev))};return}clearTimeout(paintT);paint={last:null,snap:UM?UM.slice():null,pw:0,aw:0};strokeTo(unmove(toImg(ev)))});
 cv.addEventListener('pointermove',ev=>{if(ptrs.has(ev.pointerId))ptrs.set(ev.pointerId,[ev.clientX,ev.clientY]);if(tapW&&Math.hypot(ev.clientX-tapW.p[0],ev.clientY-tapW.p[1])>12)tapW=null;
  if(bgp){const r=cv.getBoundingClientRect(),isP=bgMode==='foto',fl=bgFlip?-1:1;
-  if(bgp.pinch){if(ptrs.size>=2){const q=pinchInfo(),z=bgp.z0*q.d/bgp.d0;if(isP){phZ=Math.max(.4,Math.min(4,z));bgX=Math.max(-1,Math.min(1,bgp.x0+fl*(q.m[0]-bgp.m0[0])/r.width));bgY=Math.max(-1,Math.min(1,bgp.y0+(q.m[1]-bgp.m0[1])/r.height))}else scnZ=Math.max(.5,Math.min(3,z));live()}}
-  else if(isP){const dx=(ev.clientX-bgp.p[0])/r.width,dy=(ev.clientY-bgp.p[1])/r.height;if(bgp.go||Math.hypot(dx,dy)>.01){bgp.go=1;moved=true;bgX=Math.max(-1,Math.min(1,bgp.x0+fl*dx));bgY=Math.max(-1,Math.min(1,bgp.y0+dy));live()}}
+  if(bgp.pinch){if(ptrs.size>=2){const q=pinchInfo(),z=bgp.z0*q.d/bgp.d0;if(isP){phZ=Math.max(.4,Math.min(4,z));bgX=Math.max(-1,Math.min(1,bgp.x0+fl*(q.m[0]-bgp.m0[0])/r.width));bgY=Math.max(-1,Math.min(1,bgp.y0+(q.m[1]-bgp.m0[1])/r.height));bgFit(1)}else scnZ=Math.max(.5,Math.min(3,z));live()}}
+  else if(isP){const dx=(ev.clientX-bgp.p[0])/r.width,dy=(ev.clientY-bgp.p[1])/r.height;if(bgp.go||Math.hypot(dx,dy)>.01){bgp.go=1;moved=true;bgX=Math.max(-1,Math.min(1,bgp.x0+fl*dx));bgY=Math.max(-1,Math.min(1,bgp.y0+dy));bgFit();live()}}
   return}
  if(pinch&&ptrs.size>=2){const q=pinchInfo(),z=Math.max(1,Math.min(32,pinch.z0*q.d/pinch.d0)),w=cv.offsetWidth,h=cv.offsetHeight;
   zoom=z<1.03?null:{z,x:Math.max(0,Math.min(1,pinch.x0-(q.m[0]-pinch.m0[0])/(w*z))),y:Math.max(0,Math.min(1,pinch.y0-(q.m[1]-pinch.m0[1])/(h*z)))};applyZoom();return}
@@ -881,7 +884,7 @@ function getScene(mode,L,e){const side=e.cx>W/2?.2:.8,key=[mode,L,W,H,side,scnZ,
  if(!scnCache||scnCache.key!==key){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   /* zoom: draw the scene on a bigger (zoom out) or smaller (zoom in) canvas and scale it to the photo */
   if(bgFlip)g.setTransform(-1,0,0,1,W,0);
-  if(mode==='foto'){const iw=bgEl.width,ih=bgEl.height,k=Math.max(W/iw,H/ih)*phZ,w=iw*k,h=ih*k,x=(W-w)/2+bgX*W,y=(H-h)/2+bgY*H;
+  if(mode==='foto'){const iw=bgEl.width,ih=bgEl.height,[ez,ex,ey]=bgE(),k=Math.max(W/iw,H/ih)*ez,w=iw*k,h=ih*k,x=(W-w)/2+ex*W,y=(H-h)/2+ey*H;
    if(x>.5||y>.5||x+w<W-.5||y+h<H-.5){
     /* empty edges: mirror the photo into them, soft and a little darker, then fade the sharp photo into that */
     const s=5,TW=Math.max(2,Math.ceil(W/s)),TH=Math.max(2,Math.ceil(H/s)),t=document.createElement('canvas');t.width=TW;t.height=TH;const q=t.getContext('2d'),X=x/s,Y=y/s,Wd=w/s,Hd=h/s;
@@ -1624,7 +1627,7 @@ const showBase=()=>{if(base)ctx.putImageData(base,0,0)},showRes=()=>{if(result)c
 cmp.addEventListener('pointerdown',showBase);['pointerup','pointerleave','pointercancel'].forEach(t=>cmp.addEventListener(t,showRes));
 cmp.addEventListener('contextmenu',e=>e.preventDefault());
 const cmp2=$('cmp2');cmp2.addEventListener('pointerdown',showBase);['pointerup','pointerleave','pointercancel'].forEach(t=>cmp2.addEventListener(t,showRes));cmp2.addEventListener('contextmenu',e=>e.preventDefault());
-{const bz=f=>{if(gumB()){const z0=zoom||{x:.5,y:.5,z:1},z=Math.max(1,Math.min(32,z0.z*f))/* up to 32x, for the tiniest dots */;zoom=z<1.03?null:{z,x:z0.x,y:z0.y};cv.style.transition=ov.style.transition='transform .15s';applyZoom();setTimeout(drawGuide,200);return}if(bgMode==='foto')phZ=Math.max(.4,Math.min(4,phZ*f));else scnZ=Math.max(.5,Math.min(3,scnZ*f));live()};$('bzi').onclick=()=>bz(gumB()?1.5:1.12);$('bzo').onclick=()=>bz(gumB()?1/1.5:1/1.12);$('pan').onclick=()=>{panOn=1-panOn;applyZoom();const h=$('hint');h.textContent=panOn?'Schuif met één vinger de foto. Tik nogmaals op het pijltjeskruis om weer te gummen':'Je gumt weer';h.style.display='block'};addEventListener('pointerup',()=>{if(pdrag){pdrag=null;setTimeout(drawGuide,0)}});addEventListener('pointercancel',()=>{pdrag=null})}
+{const bz=f=>{if(gumB()){const z0=zoom||{x:.5,y:.5,z:1},z=Math.max(1,Math.min(32,z0.z*f))/* up to 32x, for the tiniest dots */;zoom=z<1.03?null:{z,x:z0.x,y:z0.y};cv.style.transition=ov.style.transition='transform .15s';applyZoom();setTimeout(drawGuide,200);return}if(bgMode==='foto'){phZ=Math.max(.4,Math.min(4,bgE()[0]*f));if(f<1&&phZ>.9&&phZ<1)phZ=1;bgFit(1)}else scnZ=Math.max(.5,Math.min(3,scnZ*f));live()};$('bzi').onclick=()=>bz(gumB()?1.5:1.12);$('bzo').onclick=()=>bz(gumB()?1/1.5:1/1.12);$('pan').onclick=()=>{panOn=1-panOn;applyZoom();const h=$('hint');h.textContent=panOn?'Schuif met één vinger de foto. Tik nogmaals op het pijltjeskruis om weer te gummen':'Je gumt weer';h.style.display='block'};addEventListener('pointerup',()=>{if(pdrag){pdrag=null;setTimeout(drawGuide,0)}});addEventListener('pointercancel',()=>{pdrag=null})}
 $('flip').onclick=()=>{bgFlip=1-bgFlip;drawPanel();schedule()};
 $('gum').onclick=()=>{if(brush===1||brush===2){brush=0;unzoom();schedule()}else{if(tool!=='bg'&&tool!=='ppl'){tool='bg';drawTools()}brush=2;if(!bsz)bsz=2}drawPanel();drawGuide()};
 $('more').onclick=()=>{const p=$('panel'),o=p.hidden;p.hidden=!o;$('more').setAttribute('aria-pressed',String(o));if(o)setTimeout(()=>p.scrollIntoView({behavior:'smooth',block:'start'}),50);else scrollTo({top:0,behavior:'smooth'})};
