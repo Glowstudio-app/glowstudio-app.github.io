@@ -145,6 +145,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:44px}
 <style>
 .modal{position:fixed;inset:0;background:rgba(10,6,8,.82);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;z-index:9}
 .modal.on{display:flex}
+.fpick{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}.fpick button{background:none;border:0;color:#fff;font:600 16px Manrope,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}.fask .fpick img{width:112px;height:112px;border-radius:50%;border:3px solid rgba(255,255,255,.55)}.fpick [aria-pressed=true] img{border-color:var(--acc)}
+.chip.fc{display:inline-flex;align-items:center;gap:7px;padding:3px 12px 3px 4px!important}.chip.fc img{width:32px;height:32px;border-radius:50%;display:block}
 .modal img{max-width:100%;max-height:72vh;border-radius:12px}
 .modal p{color:#fff;margin:0;text-align:center;font-size:15px;max-width:440px}
 </style>
@@ -392,11 +394,28 @@ function toast(t,ms,fn){const b=$('toast'),h=$('hint'),off=()=>{b.classList.remo
 let fmTry=0,ownPl=0/* you chose Zelf plaatsen: leave your own placing alone */;function resetFM(){const o=fm;fm=null;fmReady=null;fmCb=null;try{if(o&&o.close)o.close()}catch(e){}}
 async function detect(rect){const id=base;mp=fmReady?'zoeken':'laden';status();
  try{const fs=await runMesh(rect);if(id!==base)return false;if(fs.length){fs[0]=await refine(fs[0]);if(id!==base)return false}
-  if(fs.length){if(rect)FACES=FACES.filter(f=>Math.hypot(f.c[0]-fs[0].c[0],f.c[1]-fs[0].c[1])>fs[0].fw*.3).concat(fs);else FACES=fs;useFace(rect?fs[0]:FACES[0]);mp='ok';toast('✓ Gezicht herkend',2500)}else if(!LMK)mp='geen';
+  if(fs.length){if(rect)FACES=FACES.filter(f=>Math.hypot(f.c[0]-fs[0].c[0],f.c[1]-fs[0].c[1])>fs[0].fw*.3).concat(fs);else{unBake();FACES=fs;askF=fs.length>1?1:0}useFace(rect?fs[0]:FACES[0]);mp='ok';toast('✓ Gezicht herkend',2500)}else if(!LMK)mp='geen';
   status();return fs.length>0}
  catch(e){if(id===base&&fmTry<2){fmTry++;resetFM();await new Promise(ok=>setTimeout(ok,500*fmTry));return id===base?detect(rect):false}
   if(id===base){resetFM();mp='fout';fmErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,80);if(!rect)toast('Gezicht herkennen lukte niet ('+fmErr+')',9000);status()}return false}}
 let fmErr='';
+/* two or more people in the photo: everybody keeps their own glam, hair and correction. The faces you are not working on are put into the photo itself (MF.org holds the untouched photo), so nothing is ever done twice */
+let MF=null,BAKE=0,askF=0;const FKEYS=['retouch','contour','makeup','sculpt','slim','light','hair'];
+const faceGet=()=>{const o={liner,lipc,lashL};for(const k of FKEYS)o[k]=S[k];return o},facePut=o=>{({liner,lipc,lashL}=o);for(const k of FKEYS)S[k]=o[k]},
+ geoGet=()=>({PM,HAIR,VZ,OLDM,SURE,SUR2,DEC}),stale=()=>{HVO=null;PRE=null;segC=null;QF=null;LIKE=null};
+/* back to the untouched photo, without the work on the other faces */
+function unBake(){const h=S.hair;S.hair=0;hairVol();S.hair=h;if(MF&&MF.base===base){({R0,G0,B0}=MF.org);if(PM===MF.pm&&MF.geo.PM)({PM,HAIR,VZ,OLDM,SURE,SUR2,DEC}=MF.geo);stale()}MF=null}
+function pickFace(f){const cur=FACES.find(x=>x.P===LMK);askF=0;if(!f||f===cur)return;if(segAI==='bezig'){toast('Even wachten: persoon herkennen is nog bezig',2500);return}
+ if(cur)cur.set=faceGet();const want=f.set||Object.assign(faceGet(),{hair:0,slim:0,light:0});
+ unBake();MF={base,org:{R0,G0,B0},geo:geoGet(),pm:PM};
+ const fi=S.filter,bw=S.bw,sp=SPOTS;S.filter=S.bw=0;SPOTS=[];BAKE=1;
+ try{for(const o of FACES)if(o!==f&&o.set){LMK=o.P;manual=false;fitFocus();buildFace();facePut(o.set);render0();if(PRE){R0=PRE.R;G0=PRE.G;B0=PRE.B}stale()}}finally{BAKE=0;S.filter=fi;S.bw=bw;SPOTS=sp}
+ MF.pm=PM;facePut(want);useFace(f);drawTools()}
+/* a small round picture of every face, from left to right */
+function faceList(){const l=FACES.slice().sort((a,b)=>a.c[0]-b.c[0]);return l.map((f,k)=>{if(!f.th){const c=document.createElement('canvas');c.width=c.height=112;const w=f.fw*1.9,y=(f.P[10][1]+f.P[152][1])/2;c.getContext('2d').drawImage(src,(f.P[234][0]+f.P[454][0])/2-w/2,y-w/2,w,w,0,0,112,112);f.th=c.toDataURL('image/jpeg',.8)}return{f,n:l.length===2?['Links','Rechts'][k]:'Gezicht '+(k+1)}})}
+const manyF=()=>FACES.length>1&&!!LMK&&!manual;
+function askFace(){askF=0;if(!manyF())return;const d=document.createElement('div');d.className='modal on fask';d.innerHTML='<p><b>Wie wil je bewerken?</b></p><div class="fpick">'+faceList().map((x,k)=>`<button type="button" data-f="${k}" aria-pressed="${x.f.P===LMK}"><img src="${x.f.th}" alt="">${x.n}</button>`).join('')+'</div><p>De ander blijft zoals die nu is.</p>';
+ const l=faceList();d.onclick=e=>{const b=e.target.closest('[data-f]');d.remove();if(b){pickFace(l[+b.dataset.f].f);drawPanel();drawGuide()}};document.body.appendChild(d)}
 function status(){$('busy').textContent=mp==='laden'?'Gezichtsherkenning laden…':mp==='zoeken'?'Gezicht zoeken…':'Bezig…';$('busy').classList.toggle('on',mp==='laden'||mp==='zoeken');drawTools();drawPanel();drawGuide()}
 let guideUntil=0;
 function useFace(f){guideUntil=0/* the white face lines are not shown any more: the photo stays clean */;setTimeout(drawGuide,2600);LMK=f.P;manual=false;zoom=null;applyZoom();eyeA=null;fitFocus();buildFace();schedule()}
@@ -534,6 +553,7 @@ function drawQuick(){let h='';
  if((tool==='bg'||tool==='ppl')&&(brush===1||brush===2||brush===4)){const ppl=tool==='ppl';
   h+=`<div class="row brush"><button class="chip pri" data-br="0">✓ Klaar</button><button class="chip" data-br="2" aria-pressed="${brush===2}">${ppl?'Vervagen':'Weg'}</button><button class="chip" data-br="1" aria-pressed="${brush===1}">${ppl?'Scherp':'Erbij'}</button><button class="chip" data-undo="1">Ongedaan</button>${ppl||brush===4?'':`<button class="chip" data-sb="1" aria-pressed="${!!sbrush}">Slim</button>`}${ppl?'':`<button class="chip" data-br="4" aria-pressed="${brush===4}">Tik weg</button>`}</div><div class="row brush">${brush===4?`<span class="note lab">Hoeveel</span>`+['Weinig','Midden','Veel'].map((n,i)=>`<button class="chip" data-wt="${i}" aria-pressed="${wtol===i}">${n}</button>`).join('')+`<span class="note lab" style="margin-left:8px!important">Tik op de stoel</span>`:`<span class="note lab">Penseel</span>`+[[4,'XS'],[0,'S'],[1,'M'],[2,'L'],[3,'XL']].map(([i,n])=>`<button class="chip" data-bs="${i}" aria-pressed="${bsz===i}">${n}</button>`).join('')+`<span class="note lab" style="margin-left:8px!important">Zoom met + en −</span>`}</div>`;
   setQuick(h);fitCv();return}
+ if((tool==='glam'||tool==='hair'||tool==='fix')&&manyF())h+=`<div class="row"><span class="note lab">Wie</span>`+faceList().map((x,k)=>`<button class="chip fc" data-face="${k}" aria-pressed="${x.f.P===LMK}"><img src="${x.f.th}" alt="">${x.n}</button>`).join('')+'</div>';
  if(tool==='glam'){h+=gsub==='liner'?(LMK?`<div class="row lvl">`+[['geen','Geen'],['classic','Classic wing'],['foxy','Foxy eyes']].map(([k,n])=>`<button class="chip" data-ln="${k}" aria-pressed="${liner===k}">${n}</button>`).join('')+'<span class="note lab" style="margin-left:6px">Wimpers</span>'+[[-1,'Auto'],[0,'Eigen'],[1,'Natuurlijk']].map(([k,n])=>`<button class="chip" data-lsh="${k}" aria-pressed="${lashL===k}">${n}</button>`).join('')+'</div>':'<p class="note lvl" style="margin:0">Eyeliner werkt zodra je gezicht herkend is.</p>'):gsub==='lip'?(LMK?`<div class="row lvl">`+LIPC.map(([k,n,c])=>`<button class="chip" data-lc="${k}" aria-pressed="${lipc===k}">${c?`<span class="sw" style="background:rgb(${c})"></span>`:''}${n}</button>`).join('')+'</div>':'<p class="note lvl" style="margin:0">Lipkleur werkt zodra je gezicht herkend is.</p>')
    :gsub==='contour'?lvRow('data-c',S.contour):gsub==='makeup'?lvRow('data-m',S.makeup):lvRow('data-l',S.contour===S.makeup?S.contour:-1);
   h+=optRow('data-gs',[['alles','Alles'],['contour','Contour'],['makeup','Make-up'],['liner','Eyeliner'],['lip','Lipkleur']],gsub)}
@@ -588,11 +608,11 @@ function drawPanel(){
  for(const [id,set] of [['ms',v=>pS=v],['mx',v=>pX=v],['my',v=>pY=v]]){const el=$(id);if(el)el.oninput=()=>{set(+el.value);drawGuide();schedule()}}
  const fa=$('fa');if(fa)fa.oninput=()=>{focus.a=+fa.value*Math.PI/180;drawGuide();schedule()};
 }
-$('tools').onclick=e=>{const b=e.target.closest('.tool');if(!b)return;if(b.dataset.k!==tool&&(brush===1||brush===2)){brush=0;unzoom()}/* another tool ends gumming, just like Klaar: your strokes are kept and worked out, and the gum button starts fresh */tool=b.dataset.k;eyeA=null;if(tool==='bg'&&smart)aiSeg();if(!face())unzoom();drawTools();drawPanel();drawGuide();if(bcPend)schedule()};
+$('tools').onclick=e=>{const b=e.target.closest('.tool');if(!b)return;if(b.dataset.k!==tool&&(brush===1||brush===2)){brush=0;unzoom()}/* another tool ends gumming, just like Klaar: your strokes are kept and worked out, and the gum button starts fresh */tool=b.dataset.k;eyeA=null;if(tool==='bg'&&smart)aiSeg();if(!face())unzoom();drawTools();drawPanel();drawGuide();if(bcPend)schedule();if(askF&&(tool==='glam'||tool==='hair'))askFace()};
 const pclick=e=>{const c=e.target.closest('.chip,.cat');if(!c)return;const d=c.dataset,b0=brush,bOnly=Object.keys(d).every(k=>k==='bs'||k==='sb'||(k==='br'&&b0&&b0!==3&&+d.br&&+d.br!==3));
  if(d.l!==undefined){if(tool==='glam')S.contour=S.makeup=+d.l;else S[tool]=+d.l}if(d.bw){if(S.bw&&bwS===d.bw)S.bw=0;else{S.bw=1;bwS=d.bw}}if(d.li!==undefined)S.light=+d.li;if(d.sl!==undefined)S.slim=+d.sl;if(d.c!==undefined)S.contour=+d.c;if(d.m!==undefined)S.makeup=+d.m;
  if(d.lsh!==undefined){lashL=+d.lsh;if(!S.makeup)S.makeup=S.contour=3}if(d.ln){liner=d.ln;if(!S.makeup)S.makeup=S.contour=3}if(d.lc){lipc=d.lc;if(!S.makeup)S.makeup=S.contour=3}if(d.p){preset=d.p;S.bw=0;if(!S.filter)S.filter=3}if(d.br!==undefined){brush=+d.br;if(!brush)unzoom();setTimeout(drawGuide,0)}if(d.wt!==undefined)wtol=+d.wt;if(d.sun!==undefined)sunL=+d.sun;if(d.fu!==undefined)fuse=+d.fu;if(d.cl!==undefined)cloth=+d.cl;if(d.wat!==undefined){water=+d.wat;if(water){pS=1;pX=pY=0;poolMe()}else if(poolSet){pS=1;pX=pY=0;poolSet=0}}if(d.shd!==undefined)shadL=+d.shd;if(d.ce)cleanEdges();if(d.bs!==undefined)bsz=+d.bs;if(d.bclr){UNDO.push(UM);UM=null}if(d.undo&&UNDO.length){UM=UNDO.pop();setTimeout(drawGuide,0)}if(d.mreset){pS=1;pX=pY=0;if(poolAt()){/* in the jacuzzi: back into the bath, and the background as it was */phZ=1;bgX=bgY=0;poolMe()}setTimeout(drawGuide,0)}
- if(d.gs)gsub=d.gs;if(d.fs)fsub=d.fs;if(d.vu)SPOTS.pop();if(d.vc)SPOTS=[];if(d.cat)bcat=d.cat;if(d.flip)bgFlip=1-bgFlip;if(d.sb)sbrush=1-sbrush;if(d.sht!==undefined)shT=+d.sht;if(d.vl!==undefined)veil=+d.vl;if(d.fm!==undefined)fMe=+d.fm;if(d.rim!==undefined)rimC=+d.rim;if(d.sgm!==undefined&&+d.sgm!==segM){segM=+d.sgm;if(ssFrame){ssFrame.remove();ssFrame=null}ssReady=null;PM=null;segC=null;QF=null;LIKE=null;segAI='uit';if(smart)aiSeg()}
+ if(d.face!==undefined)pickFace(faceList()[+d.face].f);if(d.gs)gsub=d.gs;if(d.fs)fsub=d.fs;if(d.vu)SPOTS.pop();if(d.vc)SPOTS=[];if(d.cat)bcat=d.cat;if(d.flip)bgFlip=1-bgFlip;if(d.sb)sbrush=1-sbrush;if(d.sht!==undefined)shT=+d.sht;if(d.vl!==undefined)veil=+d.vl;if(d.fm!==undefined)fMe=+d.fm;if(d.rim!==undefined)rimC=+d.rim;if(d.sgm!==undefined&&+d.sgm!==segM){segM=+d.sgm;if(ssFrame){ssFrame.remove();ssFrame=null}ssReady=null;PM=null;segC=null;QF=null;LIKE=null;segAI='uit';if(smart)aiSeg()}
  if(d.sc){bgMode=d.sc;if(!S.bg)S.bg=1}if(d.smart){smart=1-smart;if(smart)aiSeg()}if(d.rs){PM=null;DEC=null;segC=null;QF=null;LIKE=null;segAI='uit';aiSeg()}if(d.match)match=1-match;if(d.bg){if(d.bg==='foto')$('bgfile').click();else{bgMode=d.bg;if(!S.bg)S.bg=1;if(d.bg==='vervagen'&&S.bg<3)S.bg=3/* clearly blurred, not just a little */}}if(d.ph)loadPhoto(d.ph);
  if(d.man){ownPl=1;manual=true;LMK=null;F=null;drawGuide()}if(d.redo){ownPl=0;fmTry=0;manual=false;detect();return}
  drawTools();drawPanel();if(!bOnly)schedule()};
@@ -753,7 +773,7 @@ async function tapFind(p){fmTry=0;const w=placeAt(p,true),s=Math.max(160,Math.mi
 async function eyeFind(){if(LMK||ownPl||!base||!placed||mp==='laden'||mp==='zoeken')return;fmTry=0;const e=ell(),s=Math.round(Math.min(W,H,Math.max(120,e.rx*4.4))),x=Math.round(Math.max(0,Math.min(W-s,e.cx-s/2))),y=Math.round(Math.max(0,Math.min(H-s,e.cy-s/2)));
  if(!(await detect({x,y,w:s,h:s}))&&!LMK){manual=true;drawPanel();drawGuide()}}
 cv.addEventListener('click',ev=>{if(moved){moved=false;return}if(brush&&bT()&&placed)return;if(!face()||!base)return;const p=toImg(ev);
- if(LMK){const f=FACES.find(f=>f.P!==LMK&&Math.hypot(f.c[0]-p[0],f.c[1]-p[1])<f.fw*.6);if(f)useFace(f);drawPanel();drawGuide();return}
+ if(LMK){const q=unmove(p),f=FACES.find(f=>f.P!==LMK&&Math.hypot(f.c[0]-q[0],f.c[1]-q[1])<f.fw*.6);if(f)pickFace(f);drawPanel();drawGuide();return}
  if(mp==='laden'||mp==='zoeken')return;
  if(!placed&&!eyeA&&!manual){tapFind(p);return}
  if(!placed&&!eyeA){placeAt(p);return}
@@ -1167,6 +1187,7 @@ const UMr=UM?UM.slice():null;
  /* filter on the whole picture, or with 'Alleen ik' only on you so the new background keeps its own colours */
  if(S.filter&&(!(placed&&S.bg)||fMe))applyFilter(R,G,B,n);
  PRE={sig:preSig,R:R.slice(),G:G.slice(),B:B.slice(),sk}}
+ if(BAKE)return;/* only the face was asked for, see pickFace */
  if(placed&&S.bg){const L=S.bg,k5=[0,.45,.65,.82,.94,1][L],col=(BGS.find(x=>x[0]===bgMode)||[])[2],isS=SCN.some(x=>x[0]===bgMode);
   let bR,bG,bB,cl,sc2=null;if(bgMode==='vervagen'){const r=Math.max(1,Math.round([0,4,8,13,20,28][L]*sc));bR=blur(R,r);bG=blur(G,r);bB=blur(B,r)}else if(col)cl=col.split(',').map(Number);else if(isS||(bgMode==='foto'&&bgEl))sc2=getScene(bgMode,L,e);
   const sm8=smart&&bgMode!=='vervagen';if(sm8&&!LIKE)computeLike();const SG=smart?getSeg():null;
@@ -1631,11 +1652,11 @@ const cmp2=$('cmp2');cmp2.addEventListener('pointerdown',showBase);['pointerup',
 $('flip').onclick=()=>{bgFlip=1-bgFlip;drawPanel();schedule()};
 $('gum').onclick=()=>{if(brush===1||brush===2){brush=0;unzoom();schedule()}else{if(tool!=='bg'&&tool!=='ppl'){tool='bg';drawTools()}brush=2;if(!bsz)bsz=2}drawPanel();drawGuide()};
 $('more').onclick=()=>{const p=$('panel'),o=p.hidden;p.hidden=!o;$('more').setAttribute('aria-pressed',String(o));if(o)setTimeout(()=>p.scrollIntoView({behavior:'smooth',block:'start'}),50);else scrollTo({top:0,behavior:'smooth'})};
-$('reset').onclick=()=>{for(const k in S)S[k]=0;S.retouch=5;drawTools();drawPanel();schedule()};
+$('reset').onclick=()=>{unBake();for(const f of FACES)f.set=null;for(const k in S)S[k]=0;S.retouch=5;drawTools();drawPanel();schedule()};
 /* Opslaan: a real file through the app's download, with the old "hold the picture" sheet as fallback */
 let DL=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
 const saveSheet=()=>{$('outimg').src=cv.toDataURL('image/jpeg',.92);$('modal').classList.add('on')};
-$('save').onclick=async()=>{if(!base)return;if(bcPend){clearTimeout(paintT);bcPend=0;render()}showRes();
+$('save').onclick=async()=>{if(!base)return;if(bcPend){clearTimeout(paintT);bcPend=0;render()}showRes();if(manyF())askF=1;/* after saving, Glam and Haarvolume ask again whose turn it is */
  if(DL){try{const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92)),d=new Date(),p=n=>String(n).padStart(2,'0');
    await DL.save({filename:`glow-studio-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.jpg`,data:blob});toast('✓ Foto opgeslagen',2500);return}
   catch(e){const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited'){toast('Even wachten en dan nog eens op Opslaan tikken',3500);return}
