@@ -1441,6 +1441,8 @@ const UMr=UM?UM.slice():null;
   /* painted back (Erbij) over see-through lace or a veil: the old wall shining through it is not brought back, only the threads;
      only where the cut-out had taken it away, so painting over your own clothes changes nothing */
   VWALL=null;if(UM&&veil&&SG&&sc2&&bgMode!=='vervagen'){let any=0;for(let i=0;i<n;i+=7)if(UM[i]>.05){any=1;break}
+   /* only a photo with a real veil (or lace above you) has see-through cloth: ordinary dark clothes painted back stay solid, never the new background through them */
+   const veilP=(()=>{if(!F||!VTG||VTG.length!==n)return false;const yl=F.y0+F.h*2.2;let c=0;for(let i=0;i<n&&i<yl*W;i++)if(VTG[i]>.05)c++;if(c>=e.rx*e.rx*1.8)return true;c=0;for(let i=0;i<n;i++)if(CN[i]>.3)c++;return c>=e.rx*e.rx*.5})();
    if(any){VWALL=new Uint8Array(n);const MbA=new Float32Array(n);for(let i=0;i<n;i++)MbA[i]=1-SG[i];const mA=blurD(MbA,W,H,Math.max(3,Math.round(Math.min(W,H)/120))),q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4);
     for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(MbA[i]>.95){oW[j]=1;oR[j]=R0[i];oG[j]=G0[i];oB[j]=B0[i]}}
     const r2=Math.max(3,Math.round(Math.max(w4,h4)/50)),tR=blurD(oR,w4,h4,r2),tG=blurD(oG,w4,h4,r2),tB=blurD(oB,w4,h4,r2),tW=blurD(oW,w4,h4,r2);
@@ -1449,16 +1451,17 @@ const UMr=UM?UM.slice():null;
     const rp=Math.max(3,Math.round(e.rx*2.5/q)),sL=blurD(pL,w4,h4,rp),sP=blurD(pW,w4,h4,rp);
     /* how much fine texture there is: tulle and lace have threads and folds, a painted wall is smooth */
     const L1=new Float32Array(n),L2=new Float32Array(n);for(let i=0;i<n;i++){const l=lum(R0[i],G0[i],B0[i]);L1[i]=l;L2[i]=l*l}const tx=Math.max(2,Math.round(Math.min(W,H)/400)),M1=blurD(L1,W,H,tx),M2=blurD(L2,W,H,tx);
-    for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const u=UM[i];if(!(u>.02)||CN[i]>.3)continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=tW[j];if(k<.02)continue;
+    for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const u=UM[i];if(!(u>.02)||CN[i]>.3||(!veilP&&SG[i]>.5))continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=tW[j];if(k<.02)continue;
      const z=sm(.02,.12,u)/* the veil right beside you, where the cut-out was unsure, also stays see-through */*(sP[j]>.01?sm(95,65,sL[j]/sP[j]):0);if(z<.02)continue;
      if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
-     const kz=SKC?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0;
+     const kz=SKC&&veilP?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0;
      if(kz>.5){const sh=Math.max(1-sm(.5,.9,SG[i]),sm(1,1.7,lum(R[i],G[i],B[i])/(SKC[3]*1.3+6)),sm(1.2,1.7,((B[i]+4)/(R[i]+4))/((SKC[2]+4)/(SKC[0]+4))))/* cloth that was already cut out well stays as it is */,w=kz*z*sh;if(w>.02){const mv=moveOn(),X=Math.round(mv?x*pS+mvX():x),Y=Math.round(mv?y*pS+mvY():y),I=(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X,l=lum(R0[i],G0[i],B0[i]),
        th=I<0?0:.38*sm(22,60,l),q=(.5*Math.min(l,SKC[3]*1.5)+.5*SKC[3])/(SKC[3]+1)*(1-th*.5);vsk(i);R[i]+=w*(SKC[0]*q+(I<0?0:BR[I]*th)-R[i]);G[i]+=w*(SKC[1]*q+(I<0?0:BG[I]*th)-G[i]);B[i]+=w*(SKC[2]*q+(I<0?0:BB[I]*th)-B[i])}continue}
      const wr=tR[j]/k,wg=tG[j]/k,wb=tB[j]/k,lw=lum(wr,wg,wb);if(lw<18)continue;
-     const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b),rho=l/lw;if(r>g*1.15&&r>b*1.25&&l>50)continue;const sk=F?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0/* far below your face: a wide skirt; what you paint back there stays cloth, it is never swapped for the new background again */;if(sk>.02){const v=l*.78,w=sk*z;R[i]+=w*(v-R[i]);G[i]+=w*(v-G[i]);B[i]+=w*(v*1.04-B[i])}/* and it loses the tint of the old wall: dark neutral cloth */if(SG[i]>.8&&r>g*1.06&&r-b>.2*l&&l>60)continue/* your skin under the veil stays skin, also on a wall as beige as skin */;
+     const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b),rho=l/lw;if(r>g*1.15&&r>b*1.25&&l>50)continue;const sk=F&&veilP?sm(F.y0+F.h*2.6,F.y0+F.h*3.1,y):0/* far below your face: a wide skirt; what you paint back there stays cloth, it is never swapped for the new background again */;if(sk>.02){const v=l*.78,w=sk*z;R[i]+=w*(v-R[i]);G[i]+=w*(v-G[i]);B[i]+=w*(v*1.04-B[i])}/* and it loses the tint of the old wall: dark neutral cloth */if(SG[i]>.8&&r>g*1.06&&r-b>.2*l&&l>60)continue/* your skin under the veil stays skin, also on a wall as beige as skin */;
      const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8));if(rho>1.25){if(cd<.06&&rho<2&&sk<.5){Mb[i]=Math.max(Mb[i],z*sm(.06,.03,cd));VWALL[i]=1}/* the wall itself, a bit lighter right next to you: the new background */;continue}
      const wt=z*(rho<.5?1:sm(.35,.15,cd));if(wt<.02)continue;
+     if(!veilP){/* no veil in the photo: only bare smooth wall you brushed past becomes the new background, everything else is yours and stays solid */const sd=Math.sqrt(Math.max(0,M2[i]-M1[i]*M1[i]))/(M1[i]+8),bw=sm(.88,.96,M1[i]/lw)*sm(.06,.035,cd)*sm(.07,.04,sd);if(bw>.02){Mb[i]=Math.max(Mb[i],wt*bw);VWALL[i]=1}continue}
      const red=(r+6)/(g+6),wred=(wr+6)/(wg+6)/* the wall's own colour still in it, and not hair or skin: old wall seen through tulle, also where the tulle is dark */,
       tl=rho<.45?sm(.12,.3,rho)*sm(.16,.08,cd)*sm(1.1,1.03,red/wred):1;
      if((rho>=.45||tl>.02)&&!(HAIR&&HAIR[i]>.3&&red>1.12)&&lw>30){/* the veil stays solid where you painted it, but the old wall you saw through it is swapped for the new background:
