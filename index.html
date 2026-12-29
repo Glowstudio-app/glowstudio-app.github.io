@@ -163,7 +163,7 @@ const ic={
  fix:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16" opacity=".35"/><path d="M9 9.5c.8-.6 1.8-1 3-1s2.2.4 3 1M8.5 15l3.5 2 3.5-2"/>',
  hair:'<path d="M5 14c0-5 3-9 7-9s7 4 7 9"/><path d="M5 14c0 3 1 5 2 6M19 14c0 3-1 5-2 6M9 7c-1 3-1 6 0 9M15 7c1 3 1 6 0 9"/>',
  ppl:'<circle cx="8" cy="8" r="3"/><path d="M3 19c.5-3.5 2.5-5 5-5s4.5 1.5 5 5"/><path d="M15 6h6M15 10h6M15 14h6M15 18h6" opacity=".5"/>'};
-const TOOLS=[['glam','Glam'],['fix','Correctie'],['filter','Filter'],['bg','Achtergrond'],['ppl','Mensen vervagen']];/* hair volume is hidden until a real AI hair model is available; its code stays */
+const TOOLS=[['glam','Glam'],['hair','Haarvolume'],['fix','Correctie'],['filter','Filter'],['bg','Achtergrond'],['ppl','Mensen vervagen']];/* hair volume is hidden until a real AI hair model is available; its code stays */
 const S={ppl:0,retouch:5,contour:3,makeup:3,filter:0,bg:0,hair:0,bw:0,sculpt:0,slim:0,light:0};let preset='natuurlijk',tool='glam',focus={x:.5,y:.38,s:1,a:0,r:1.3},eyeA=null;
 let placed=false,detOpen=false,bgMode='vervagen',bgImg=null,lipc='eigen';
 const BGS=[['vervagen','Vervagen'],['grijs','Studio grijs','128,132,138'],['zwart','Zwart','14,14,16'],['wit','Wit','240,238,235'],['beige','Warm beige','214,192,168'],['roze','Poederroze','226,190,190'],['foto','Eigen foto']];
@@ -413,6 +413,7 @@ function buildFace(){const P=LMK,Lp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1]
  m.feat=mk(g=>{g.lineWidth=fw*.035;for(const e of [EYR,EYL]){path(g,e);g.fill();g.stroke()}g.lineWidth=fw*.02;for(const b of [BRR,BRL,LO]){path(g,b);g.fill();g.stroke()}},.01);
  m.eyes=mk(g=>{for(const e of [EYR,EYL]){path(g,e);g.fill()}},.003);
  m.brow=mk(g=>{for(const b of [BRR,BRL]){path(g,b);g.fill()}},.006);
+ m.bow=mk(g=>{g.lineWidth=fw*.011;g.lineCap=g.lineJoin='round';g.beginPath();[40,39,37,0,267,269,270].forEach((k,q)=>{const p=P[k];q?g.lineTo(p[0]-x0,p[1]-y0):g.moveTo(p[0]-x0,p[1]-y0)});g.stroke()},.006);
  m.lips=mk(g=>{path(g,LO);g.fill();g.globalCompositeOperation='destination-out';path(g,LI);g.fill()},.004);
  lidH=.82;m.crz=mk(g=>{path(g,lidPoly(UPR,[46,53,52,65,55]));g.fill();path(g,lidPoly(UPL,[276,283,282,295,285]));g.fill();g.globalCompositeOperation='destination-out';for(const e of [EYR,EYL]){path(g,e);g.fill()}},.015);m.crzF=mk(g=>{for(const [up,br] of [[UPR,[46,53,52,65,55]],[UPL,[276,283,282,295,285]]]){const q=1-sm(.8,.9,eRat(up));if(q<.02)continue;g.globalAlpha=q;path(g,lidPoly(up,br));g.fill()}g.globalAlpha=1;g.globalCompositeOperation='destination-out';for(const e of [EYR,EYL]){path(g,e);g.fill()}},.015);lidH=0;
  lidH=.5;m.lid=mk(g=>{path(g,lidPoly(UPR,[46,53,52,65,55]));g.fill();path(g,lidPoly(UPL,[276,283,282,295,285]));g.fill();g.globalCompositeOperation='destination-out';for(const e of [EYR,EYL]){path(g,e);g.fill()}},.02);lidH=0;
@@ -994,7 +995,38 @@ let segC=null;function getSeg(){if(PM)return PM;if(smart&&segAI!=='fout')return 
 function render(){const rT0=performance.now();try{render0()}finally{const t=performance.now();if(t-rT0>120){blkA=rT0-60;blkB=t}}}
 let PRE=null;const OID=new WeakMap();let oidN=0;const oid=o=>{if(!o||typeof o!=='object')return 0;if(!OID.has(o))OID.set(o,++oidN);return OID.get(o)};
 const preKey=()=>JSON.stringify([Object.keys(S).filter(k=>k!=='bg'&&k!=='ppl').map(k=>[k,S[k]]),preset,bwS,liner,lipc,lashL,SPOTS,manual,placed,focus,W,H,!!S.bg,fMe])+'|'+oid(base)+'|'+oid(F)+'|'+oid(LMK)+'|'+oid(R0)+'|'+oid(PM);
-function render0(){BC=null;bcPend=0;VEILP=0;
+/* hair volume: your own locks are pushed outward where hair borders on the background: most beside your face, almost nothing on top, nothing below your shoulders.
+   Your face, hands and clothes stay where they are. The photo and what was recognised move together, so a new background and the brush fit as well */
+let HVO=null;const VOLK=['PM','HAIR','VZ','OLDM','SURE','SUR2'];
+function hairVol(){const want=placed&&S.hair&&PM&&HAIR&&PM.length===W*H&&HAIR.length===W*H?S.hair:0;
+ const get=()=>({R0,G0,B0,PM,HAIR,VZ,OLDM,SURE,SUR2,DEC}),set=o=>{({R0,G0,B0}=o);if(o.PM)({PM,HAIR,VZ,OLDM,SURE,SUR2,DEC}=o);segC=null;QF=null;LIKE=null;PRE=null};
+ if(HVO&&HVO.base!==base)HVO=null;
+ if(HVO&&(HVO.lv!==want||HVO.now.PM!==PM)){const o=HVO.org;if(HVO.now.PM!==PM)set({R0:o.R0,G0:o.G0,B0:o.B0});else set(o);HVO=null}
+ if(!want||HVO)return;
+ const e=ell(),org=get(),q=Math.max(1,Math.round(e.rx/40)),w=Math.ceil(W/q),h=Math.ceil(H/q),n=w*h,hr=new Float32Array(n),bg=new Float32Array(n),ot=new Float32Array(n),ur=e.rx/q;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x,i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),a=HAIR[i],p=PM[i];hr[j]=Math.min(a,1)*(p>.3?1:0);bg[j]=1-p;let ov=0;if(F){const lx=x*q-F.x0,ly=y*q-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h)ov=F.m.oval[(ly|0)*F.w+(lx|0)]}ot[j]=(p>.5&&a<.4)||ov>.15?1:0}
+ /* the edge between hair and background, spread out so the push fades slowly to both sides */
+ const r1=Math.max(1,Math.round(ur*.1)),a1=blurD(hr,w,h,r1),b1=blurD(bg,w,h,r1),E=new Float32Array(n);for(let j=0;j<n;j++)E[j]=Math.min(1,a1[j]*b1[j]*4.2);
+ const amt=[0,.05,.1,.15,.2,.25][want],r2=Math.max(2,Math.round(ur*(.13+amt*.45))),E2=blurD(E,w,h,r2);let mx=0;
+ const DX=new Float32Array(n),DY=new Float32Array(n);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;if(E2[j]<.01)continue;const [u,v]=e.L(x*q,y*q);if(Math.hypot(u,v)>3.6)continue;
+  const vy=Math.min(v,0)*.75,dl=Math.hypot(u,vy)||1,ws=sm(-1.5,-.15,v)*.9+.1,k=amt*sm(.02,.42,E2[j])*ws*(1-sm(1.5,2.6,v)),du=u/dl*k,dv=vy/dl*k*.5,p0=e.G(u,v),p1=e.G(u-du,v-dv);DX[j]=p1[0]-p0[0];DY[j]=p1[1]-p0[1]}
+ /* skin and clothes hold still */
+ const ds=new Float32Array(n);for(let j=0;j<n;j++)ds[j]=ot[j]?0:1e4;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;let d=ds[j];if(x)d=Math.min(d,ds[j-1]+1);if(y){d=Math.min(d,ds[j-w]+1);if(x)d=Math.min(d,ds[j-w-1]+1.41);if(x<w-1)d=Math.min(d,ds[j-w+1]+1.41)}ds[j]=d}
+ for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const j=y*w+x;let d=ds[j];if(x<w-1)d=Math.min(d,ds[j+1]+1);if(y<h-1){d=Math.min(d,ds[j+w]+1);if(x)d=Math.min(d,ds[j+w-1]+1.41);if(x<w-1)d=Math.min(d,ds[j+w+1]+1.41)}ds[j]=d}
+ /* the closer to your face, the less it may move: a thin lock is never smeared out */
+ const hold=(A,B)=>{for(let j=0;j<n;j++){const m=Math.hypot(A[j],B[j]);if(m<.01)continue;const c=.36*Math.max(0,ds[j]-1)*q,k=c/Math.pow(Math.pow(c,3)+Math.pow(m,3),1/3);A[j]*=k;B[j]*=k}};hold(DX,DY);
+ const r3=Math.max(1,Math.round(ur*.05)),dx=blurD(DX,w,h,r3),dy=blurD(DY,w,h,r3),now={};hold(dx,dy);
+ const sg=(A,x,y)=>{const X=Math.min(w-1.001,x),Y=Math.min(h-1.001,y),x0=X|0,y0=Y|0,fx=X-x0,fy=Y-y0,j=y0*w+x0,x1=x0<w-1?1:0,y1=y0<h-1?w:0;return (A[j]*(1-fx)+A[j+x1]*fx)*(1-fy)+(A[j+y1]*(1-fx)+A[j+y1+x1]*fx)*fy},
+  bl=(A,x,y)=>{x=x<0?0:x>W-1?W-1:x;y=y<0?0:y>H-1?H-1:y;const x0=x|0,y0=y|0,x1=x0<W-1?x0+1:x0,y1=y0<H-1?y0+1:y0,fx=x-x0,fy=y-y0;return (A[y0*W+x0]*(1-fx)+A[y0*W+x1]*fx)*(1-fy)+(A[y1*W+x0]*(1-fx)+A[y1*W+x1]*fx)*fy};
+ /* the clean-up of the hair edge moves along too */
+ if(org.DEC){const D=org.DEC;for(const c of 'rgb'){const A=new Float32Array(W*H);for(let k=0;k<D.i.length;k++)A[D.i[k]]=D[c][k];org['_'+c]=A}}
+ for(const k in org)if(k!=='DEC')now[k]=org[k]?org[k].slice():null;
+ for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const mx=sg(dx,x/q,y/q),my=sg(dy,x/q,y/q);if(Math.abs(mx)<.05&&Math.abs(my)<.05)continue;const X=x+mx,Y=y+my;for(const k in now)if(now[k])now[k][i]=bl(org[k],X,Y)}
+ now.DEC=null;if(org.DEC){const I=[],a=[],b=[],c=[];for(let i=0;i<W*H;i++)if(now._r[i]||now._g[i]||now._b[i]){I.push(i);a.push(now._r[i]);b.push(now._g[i]);c.push(now._b[i])}now.DEC={i:I,r:a,g:b,b:c};for(const c2 of 'rgb'){delete now['_'+c2];delete org['_'+c2]}}
+ HVO={base,lv:want,org,now};set(now)}
+function render0(){hairVol();BC=null;bcPend=0;VEILP=0;
  var samp=(A,x,y)=>{x=x<0?0:x>W-1?W-1:x;y=y<0?0:y>H-1?H-1:y;const x0=x|0,y0=y|0,x1=Math.min(x0+1,W-1),y1=Math.min(y0+1,H-1),fx=x-x0,fy=y-y0,a=A[y0*W+x0],b=A[y0*W+x1],c=A[y1*W+x0],d=A[y1*W+x1];return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy};/* always ready, also when you save right after gumming with yourself moved */
 const UMr=UM?UM.slice():null;
  if(!base)return;const n=W*H,sc=Math.max(W,H)/1000;
@@ -1010,7 +1042,7 @@ const UMr=UM?UM.slice():null;
  /* samp is set at the start of render0 */
  const warp=([xa,xb,ya,yb],fn)=>{const R2=Float32Array.from(R),G2=Float32Array.from(G),B2=Float32Array.from(B);
   for(let y=ya;y<yb;y++)for(let x=xa;x<xb;x++){const p=fn(x,y);if(!p)continue;const i=y*W+x;R2[i]=samp(R,p[0],p[1]);G2[i]=samp(G,p[0],p[1]);B2[i]=samp(B,p[0],p[1])}R=R2;G=G2;B=B2};
- if(placed&&S.hair){if(PM&&HAIR&&HAIR.length===n&&PM.length===n){const amt=[0,.03,.05,.07,.09,.11][S.hair];
+ if(0&&placed&&S.hair){if(PM&&HAIR&&HAIR.length===n&&PM.length===n){const amt=[0,.03,.05,.07,.09,.11][S.hair];
   /* volume: copy your own outer hair lock a little outward, behind you; only background is covered, your face and hair stay as they are */
   const R1=R,G1=G,B1=B;R=Float32Array.from(R1);G=Float32Array.from(G1);B=Float32Array.from(B1);HV=new Float32Array(n);
   /* colour of the copy: your own hair colour from deeper in your hair (not the light outer strand), plus only the fine strand texture */
@@ -1047,12 +1079,12 @@ const UMr=UM?UM.slice():null;
  if(F&&(S.contour||S.makeup||S.sculpt)){const {x0,y0,w,h,m,fw}=F,C=S.contour,M=S.makeup,SC=S.sculpt;
   const gl=0,hl=[0,.05,.08,.11,.125,.14][C]+[0,.04,.07,.1,.13,.16][SC],sh=Math.min(.36,[0,.05,.08,.11,.125,.14][C]+[0,.05,.08,.12,.15,.19][SC]),smo=0,
    ln=[0,.35,.5,.65,.88,.92][M],ld=[0,.1,.2,.34,.5,.66][M],od=[0,.14,.32,.55,.7,.92][M],la=[0,.3,.55,.8,.88,.95][M],ar=[0,0,.12,.24,.4,.5][M],dk=[0,1,1,.95,.82,.74][M],lt=[0,.3,.45,.6,.72,.82][M],bl=[0,0,.12,.17,.24,.29][M],bw=[0,.06,.1,.14,.16,.18][M],pp=[0,.08,.14,.2,.27,.31][M],gx=[0,0,.06,.1,.14,.18][M],
-   lc=(LIPC.find(x=>x[0]===lipc)||[])[2],lcol=lc&&lc.split(',').map(Number),lcl=lcol&&lum(...lcol)+1,lau=(()=>{const c=F.lipC||[158,28,60],u=lum(...c),nu=M>=4?sm(78,112,u)*sm(.44,.54,c[1]/(c[0]+1)):0,bm=[0,0,0,0,.3,.38][M]*(1-(M===4?.8:.45)*nu),bc=[105,26,42];return c.map((v,k)=>{const o=Math.max(0,Math.min(255,(u+(v-u)*1.15)*[.95,.86,.97][k]));return o+(bc[k]*Math.max(.8,Math.min(1.3,u/90))-o)*bm})})(),fd=[0,0,0,0,.05,.07][M],dkL=M>=4?dk+(1-dk)*(M===4?.75:.4)*(()=>{const c=F.lipC||[158,28,60];return sm(78,112,lum(...c))*sm(.44,.54,c[1]/(c[0]+1))})():dk,/* light (nude or pink) lips: Glam 4 keeps them light, Glam 5 makes them a little deeper, so each level is a step darker */mas=[0,.35,.55,.7,.8,1.05][M],fl=lashL<0?0:[0,.85,1][lashL]*[0,.5,.75,.9,.95,1][M],lsm=[0,0,0,.12,.3,.52][M],cr=[0,.4,.55,.7,.8,.85][M];
+   lc=(LIPC.find(x=>x[0]===lipc)||[])[2],lcol=lc&&lc.split(',').map(Number),lcl=lcol&&lum(...lcol)+1,lau=(()=>{const c=F.lipC||[158,60,70],u=lum(...c),mu=sm(.33,.45,c[1]/(c[0]+1)),mv=1-sm(-14,4,c[2]-c[1]),tn=[1-.01*mu*mv,1+.02*mu*mv,1+.09*mu*mv],st=1-.06*mu;/* your own lip colour, a touch cooler and calmer, never redder */return c.map((v,k)=>{const o=Math.max(0,Math.min(255,(u+(v-u)*st)*tn[k]));return o})})(),fd=[0,0,0,0,.05,.07][M],dkL=!lcol?[0,1,.985,.97,.93,.86][M]:M>=4?dk+(1-dk)*(M===4?.75:.4)*(()=>{const c=F.lipC||[158,28,60];return sm(78,112,lum(...c))*sm(.44,.54,c[1]/(c[0]+1))})():dk,/* light (nude or pink) lips: Glam 4 keeps them light, Glam 5 makes them a little deeper, so each level is a step darker */mas=[0,.35,.55,.7,.8,1.05][M],fl=lashL<0?0:[0,.85,1][lashL]*[0,.5,.75,.9,.95,1][M],lsm=[0,0,0,.12,.3,.52][M],cr=[0,.4,.55,.7,.8,.85][M];
   const skS=blur(sk,Math.max(2,Math.round(fw*.02)));let sR,sG,sB;
   /* Glam 5 in a turned face: the near eye gets less dark shadow, so both eyes look alike */
   const P=F.P,eyR=[(P[33][0]+P[133][0])/2,(P[33][1]+P[133][1])/2],eyL=[(P[263][0]+P[362][0])/2,(P[263][1]+P[362][1])/2],wRe=Math.hypot(P[33][0]-P[133][0],P[33][1]-P[133][1]),wLe=Math.hypot(P[263][0]-P[362][0],P[263][1]-P[362][1]),trn=M>=5?1-sm(.75,.95,Math.min(wRe,wLe)/Math.max(wRe,wLe,1)):0,nearR=wRe>wLe;
   /* brows: only the hairs get darker, never the skin around them, so a brow outline that sits a bit off leaves no grey smear */
-  const lq=(liner==='foxy'?'F':'C')+(M===4?'L':''),LQ=[m['liner'+lq],m['wing'+lq]];let bLoc=null;if(M){const Lq=new Float32Array(w*h);for(let ly=0;ly<h;ly++)for(let lx=0;lx<w;lx++){const i=(ly+y0)*W+lx+x0;Lq[ly*w+lx]=lum(R[i],G[i],B[i])}bLoc=[Lq,blurD(Lq,w,h,Math.max(2,Math.round(fw*.045)))]}if(smo){const r=Math.max(1,Math.round(fw*.012));sR=blur(R,r);sG=blur(G,r);sB=blur(B,r)}
+  const lq=(liner==='foxy'?'F':'C')+(M===4?'L':''),LQ=[m['liner'+lq],m['wing'+lq]];let bLoc=null;if(M){const Lq=new Float32Array(w*h);for(let ly=0;ly<h;ly++)for(let lx=0;lx<w;lx++){const i=(ly+y0)*W+lx+x0;Lq[ly*w+lx]=lum(R[i],G[i],B[i])}bLoc=[Lq,blurD(Lq,w,h,Math.max(2,Math.round(fw*.045)))]}let lipL=null;if(M){const a=blurD(bLoc[0],w,h,Math.max(1,Math.round(fw*.012))),b=blurD(bLoc[0],w,h,Math.max(2,Math.round(fw*.03)));lipL=[bLoc[0],a,b]}if(smo){const r=Math.max(1,Math.round(fw*.012));sR=blur(R,r);sG=blur(G,r);sB=blur(B,r)}
   for(let ly=0;ly<h;ly++)for(let lx=0;lx<w;lx++){const j=ly*w+lx,i=(ly+y0)*W+lx+x0;let r=R[i],g=G[i],b=B[i];const k=sk[i]*(1-m.feat[j]),ko=Math.min(1,skS[i]*1.15)*(1-m.feat[j])*m.oval[j];
    if(smo&&k>.02){const df=(Math.abs(r-sR[i])+Math.abs(g-sG[i])+Math.abs(b-sB[i]))/3,s=smo*k*Math.max(0,1-df/24);r+=(sR[i]-r)*s;g+=(sG[i]-g)*s;b+=(sB[i]-b)*s}
    if(ko>.01){const s=sh*m.shd[j]*ko,li=(gl*m.inner[j]+hl*m.hl[j])*ko*(1-sm(175,235,lum(r,g,b)));r*=1-s*.6;g*=1-s*.85;b*=1-s*1.05;r+=(255-r)*li;g+=(248-g)*li;b+=(246-b)*li}
@@ -1068,9 +1100,12 @@ const UMr=UM?UM.slice():null;
     if(mas&&bLoc&&m.lash){const t=Math.min(.97,mas*.95*m.lash[j]*(1-ey)*sm(M>=5?5:8,M>=5?24:30,bLoc[1][j]-bLoc[0][j]));if(t>.003){r+=(10-r)*t;g+=(9-g)*t;b+=(11-b)*t}}
     if(fl&&m.lashD){const t=Math.min(1,fl*Math.min(1,(lashL===2?m.lashD:m.lashN)[j]*1.15))*(1-ey);if(t>.003){r+=(12-r)*t;g+=(10-g)*t;b+=(12-b)*t}}
     if(bv>.003){r*=1-bv*.8;g*=1-bv*.95;b*=1-bv}
-    if(ml>.01){const l=lum(r,g,b),sa=1+la*.25*ml;r=l+(r-l)*sa;g=l+(g-l)*sa;b=l+(b-l)*sa;
-     {const f=Math.min(1.6,l/F.lipL)*(lcol?1:dkL),c=lcol||lau,t=(lcol?lt:ar)*ml;r+=(c[0]*f-r)*t;g+=(c[1]*f-g)*t;b+=(c[2]*f-b)*t}
-     const q=gx*m.gloss[j]*ml;r+=(255-r)*q;g+=(255-g)*q;b+=(255-b)*q}
+    if(ml>.01){const l=lum(r,g,b),sa=1+(lcol?la*.25*ml:0);r=l+(r-l)*sa;g=l+(g-l)*sa;b=l+(b-l)*sa;
+     {const f=Math.min(1.6,l/F.lipL)*(lcol?1:dkL),c=lcol||lau,t=(lcol?lt:[0,.3,.45,.6,.72,.8][M])*ml,f1=Math.min(f,1.08),w1=(f-f1)*F.lipL*.8/* lighter spots become a soft shine instead of bright pink */;r+=(c[0]*f1+w1*.85-r)*t;g+=(c[1]*f1+w1-g)*t;b+=(c[2]*f1+w1*1.05-b)*t}
+     /* shape and shine the way real lipstick shows it: the fine lines of your lips stay, light spots shine, the rim is clear */
+     const q=gx*m.gloss[j]*ml*.8;r+=(255-r)*q;g+=(255-g)*q;b+=(255-b)*q;
+     if(lipL){const d0=lipL[0][j]-lipL[1][j],d1=lipL[1][j]-lipL[2][j],kd=[0,.3,.45,.6,.72,.82][M]*ml,add=Math.max(-14,Math.min(18,d0*.12+d1*.3))*kd,sh=[0,.04,.07,.11,.13,.14][M]*ml*sm(0,14,d1)*sm(40,85,l);r+=add+(255-r)*sh*.8;g+=add*.85+(235-g)*sh;b+=add*.9+(240-b)*sh}}
+    if(m.bow&&m.bow[j]>.01){const t=[0,.05,.08,.12,.15,.17][M]*m.bow[j]*sm(35,70,lum(r,g,b));r+=(255-r)*t*.7;g+=(236-g)*t;b+=(232-b)*t}
     if(bb>.002){r*=1+.02*bb;g*=1-.13*bb;b*=1-.09*bb}}
    R[i]=r;G[i]=g;B[i]=b}}
  /* manual fallback: the older ellipse-based contour and make-up */
@@ -1103,6 +1138,9 @@ const UMr=UM?UM.slice():null;
  /* fuller lips from glam 4: enlarge the finished lips around their centre */
  if(F&&S.makeup>=4){const P=F.P,amt=[0,0,0,0,.025,.04][S.makeup],c=[(P[13][0]+P[14][0])/2,(P[13][1]+P[14][1])/2],rx=Math.hypot(P[61][0]-P[291][0],P[61][1]-P[291][1])*.75,ry=Math.max(Math.hypot(P[0][0]-P[17][0],P[0][1]-P[17][1])*.85,rx*.45),m=Math.max(rx,ry)*1.6;
   warp([Math.max(0,Math.floor(c[0]-m)),Math.min(W,Math.ceil(c[0]+m)),Math.max(0,Math.floor(c[1]-m)),Math.min(H,Math.ceil(c[1]+m))],(x,y)=>{const dx=x-c[0],dy=y-c[1],d=Math.hypot(dx/rx,dy/ry);if(d>1.5)return null;const w=amt*(1-sm(.7,1.5,d));return[c[0]+dx*(1-w),c[1]+dy*(1-w)]})}
+ /* crisp lips: enlarging makes them soft, so the lips and their edge are made sharp again */
+ if(F&&S.makeup){const {x0,y0,w,h,m,fw}=F,am=[0,.1,.15,.2,.95,1.05][S.makeup],A=new Float32Array(w*h),lm=blurD(m.lips,w,h,Math.max(1,Math.round(fw*.012)));for(let ly=0;ly<h;ly++)for(let lx=0;lx<w;lx++){const i=(ly+y0)*W+lx+x0;A[ly*w+lx]=lum(R[i],G[i],B[i])}
+  const s1=blurD(A,w,h,Math.max(1,Math.round(fw*.007)));for(let j=0;j<w*h;j++){const t=sm(.12,.5,lm[j]);if(t<.01)continue;const d=A[j]-s1[j],co=sm(.8,.97,lm[j]),e=Math.sign(d)*Math.max(0,Math.abs(d)-1)*am*t*(1-co*.45)-d*co*.55*(1-sm(3,10,Math.abs(d))),q=Math.max(-26,Math.min(18,e)),i=((j/w|0)+y0)*W+j%w+x0;R[i]+=q;G[i]+=q;B[i]+=q}}
  if(S.sculpt){const L=S.sculpt,SC=[0,.07,.12,.17,.22,.27][L],HC=[0,.04,.07,.1,.13,.16][L],CL=[0,.2,.35,.5,.62,.75][L];
   if(!F&&sk){const [x0,x1,y0,y1]=e.box(1.4),skB=blur(sk,Math.max(2,Math.round(e.rx*.12)));for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x,k=sk[i];if(k<.02)continue;const [u,v]=e.L(x,y),d=Math.hypot(u,v);if(d>1.35)continue;
    const edge=sm(.12,.45,1-skB[i])*sm(.5,.8,d),shd=Math.max(gs2(u,v,.56,.3,.15,.06),.85*gs2(u,v,.12,.08,.04,.14),edge,.7*gs2(u,v,.84,-.42,.1,.2)),
@@ -1566,7 +1604,7 @@ const UMr=UM?UM.slice():null;
  result=ctx.createImageData(W,H);const o=result.data;for(let i=0,j=0;i<n;i++,j+=4){o[j]=R[i];o[j+1]=G[i];o[j+2]=B[i];o[j+3]=255}
  ctx.putImageData(result,0,0);if(BC){BC.out=new Uint8ClampedArray(o);BC.img=new ImageData(new Uint8ClampedArray(o),W,H)}
 }
-function schedule(){if(!base)return;if(S.bg&&smart&&!PM&&segAI==='uit')aiSeg();$('busy').textContent=segAI==='bezig'?'Persoon herkennen…':mp==='laden'?'Gezichtsherkenning laden…':mp==='zoeken'?'Gezicht zoeken…':'Bezig…';$('busy').classList.add('on');if(timer)return;timer=setTimeout(()=>{timer=0;try{render()}finally{$('busy').classList.toggle('on',mp==='laden'||mp==='zoeken'||segAI==='bezig')}},40)}
+function schedule(){if(!base)return;if((S.bg&&smart||S.hair)&&!PM&&segAI==='uit')aiSeg();$('busy').textContent=segAI==='bezig'?'Persoon herkennen…':mp==='laden'?'Gezichtsherkenning laden…':mp==='zoeken'?'Gezicht zoeken…':'Bezig…';$('busy').classList.add('on');if(timer)return;timer=setTimeout(()=>{timer=0;try{render()}finally{$('busy').classList.toggle('on',mp==='laden'||mp==='zoeken'||segAI==='bezig')}},40)}
 
 const cmp=$('cmp');
 const showBase=()=>{if(base)ctx.putImageData(base,0,0)},showRes=()=>{if(result)ctx.putImageData(result,0,0)};
