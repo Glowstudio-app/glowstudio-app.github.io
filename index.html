@@ -1554,7 +1554,9 @@ const UMr=UM?UM.slice():null;
     const GD=blurD(GP,W,H,11),GS=blurD(GD.map(v=>v>.02?1:0),W,H,1);for(let y=ya;y<yb;y++)for(let x=0,i=y*W;x<W;x++,i++){if(GS[i]<.02||Mb[i]<.2)continue;const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&FO[ly*F.w+lx]>.05)continue;
      if(R0[i]>G0[i]*1.08&&R0[i]>B0[i]*1.15)continue/* skin stays */;const j=Math.min(h4-1,(y/q)|0)*w4+Math.min(w4-1,(x/q)|0);if(bW[j]<.003)continue;const t=Ls[i]/(bL[j]/bW[j]);let k=Math.min(1,GS[i]*1.6)*sm(.98,.88,t)*sm(ya,ya+F.h*.2,y);if(UM&&UM[i]<0)k*=1-Math.min(1,-UM[i]*2);if(k<.02)continue;
      const m=Mb[i],nm=Math.min(m,m+(.33-m)*k);const hk=k*(HAIR?1-sm(.25,.5,HAIR[i]):1);if(hk>.02){const l=lum(R[i],G[i],B[i]);if(l>18){const f=1-hk*(1-18/l);R[i]*=f;G[i]*=f;B[i]*=f}}/* what is left of the light old wall in the edge */if(m-nm<.01)continue;const o=1-nm,dk=14;R[i]=(R[i]*(1-m)+dk*(m-nm))/o;G[i]=(G[i]*(1-m)+dk*(m-nm))/o;B[i]=(B[i]*(1-m)+dk*1.1*(m-nm))/o;Mb[i]=nm;vsk(i)}}}
-  if(sc2&&moveOn()){const A=new Float32Array(n);for(let i=0;i<n;i++){const p=1-Mb[i];A[i]=p;if(match&&p>0){R[i]*=1+(mr-1)*p;G[i]*=1+(mg-1)*p;B[i]*=1+(mb-1)*p}}
+  if(sc2&&moveOn()){const A=new Float32Array(n);for(let i=0;i<n;i++){const p=1-Mb[i];A[i]=p;if(match&&p>0){R[i]*=1+(mr-1)*p;G[i]*=1+(mg-1)*p;B[i]*=1+(mb-1)*p}
+    /* moved or in the jacuzzi: white clothes stay white here too, so what you painted back has the same colour as the rest */
+    if(p>=.85&&!VSF[i]){const r0=R0[i],g0=G0[i],b0=B0[i],l0=lum(r0,g0,b0);if(l0>=150){const mx=Math.max(r0,g0,b0),w=sm(150,180,l0)*sm(.09,.04,(mx-Math.min(r0,g0,b0))/(mx+1))*sm(.85,.98,p);if(w>=.02){const k=lum(R[i],G[i],B[i])/(l0+.5);R[i]+=(r0*k-R[i])*w;G[i]+=(g0*k-G[i])*w;B[i]+=(b0*k-B[i])*w}}}}
    const PO=poolAt();let wl=null;if(PO&&PO.y<H){/* the water line: a little wavy, and round where it runs around your body */
     wl=new Float32Array(W).fill(1e9);const oy=mvY(),ox=mvX(),yy=Math.max(0,Math.min(H-1,Math.round((PO.y-oy)/pS))),u=PO.fh;let a=-1;
     const am=new Float32Array(W);for(let x=0;x<W;x++){const sx=(x-ox)/pS;if(sx>=0&&sx<=W-1)am[x]=samp(A,sx,yy)}
