@@ -252,7 +252,7 @@ let ssFrameO=null,ssReadyO=null,oldGPU=0;function loadSSo(){if(ssReadyO)return s
   addEventListener('message',ev=>{if(ev.source!==f.contentWindow)return;const d=ev.data||{};if(d.ssReady){clearTimeout(t);ok()}else if(d.id!=null&&ssCbs[d.id]){const c=ssCbs[d.id];delete ssCbs[d.id];c(d)}});
   document.body.appendChild(f);ssFrameO=f});
  ssReadyO.catch(()=>{ssReadyO=null;if(ssFrameO){ssFrameO.remove();ssFrameO=null}});return ssReadyO}
-let OLDM=null,SUR2=null,SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg(){if(!base||PM||segAI==='bezig')return;const id=base;HAIR=null;SURE=null;VZ=null;OLDM=null;SUR2=null;segErrO='';segAI='bezig';$('busy').textContent='Persoon herkennen…';$('busy').classList.add('on');if(tool==='bg')drawPanel();
+let HGAP=null,OLDM=null,SUR2=null,SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=null;function aiSeg(){if(!base||PM||segAI==='bezig')return;const id=base;HGAP=null;HAIR=null;SURE=null;VZ=null;OLDM=null;SUR2=null;segErrO='';segAI='bezig';$('busy').textContent='Persoon herkennen…';$('busy').classList.add('on');if(tool==='bg')drawPanel();
  const run=async(rx,ry,rw,rh,fr)=>{fr=fr||ssFrame;const k=Math.min(1,768/Math.max(rw,rh)),c=document.createElement('canvas');c.width=Math.max(8,Math.round(rw*k));c.height=Math.max(8,Math.round(rh*k));c.getContext('2d').drawImage(src,rx,ry,rw,rh,0,0,c.width,c.height);
   const bmp=await createImageBitmap(c),r=await new Promise((ok,no)=>{const q=++ssN;ssCbs[q]=ok;setTimeout(()=>{if(ssCbs[q]){delete ssCbs[q];no(new Error('herkennen duurt te lang'))}},fr===ssFrame&&segM?150000:90000);fr.contentWindow.postMessage({id:q,bmp},'*',[bmp])});
   if(r.err)throw new Error(r.err);if(id!==base)throw new Error('leeg');const mc=document.createElement('canvas');mc.width=r.w;mc.height=r.h;mc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data),r.w,r.h),0,0);const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(mc,rx,ry,rw,rh);
@@ -395,7 +395,7 @@ let OLDM=null,SUR2=null,SURE=null,VZ=null,HT={t:1.5,c:30,s:4};let HAIR=null,HV=n
    const drop=cs.map(c=>c.a<A*.015&&c.l>150&&!ear(c));if(drop.some(v=>v)){const rm=new Float32Array(n);for(let j=0;j<n;j++)if(lab[j]>=0&&drop[lab[j]])rm[j]=1;const rb=blurD(rm,w,h,2);
     for(let Y=0;Y<H;Y++){const y=Math.min(h-1,(Y*sc)|0);for(let X=0;X<W;X++){const v=rb[y*w+Math.min(w-1,(X*sc)|0)];if(v>.01)m[Y*W+X]*=1-sm(.01,.2,v)}}}
    window.__isl=cs.filter((c,k)=>drop[k]).length}catch(e){}
-  PM=fillHoles(gfOk?m:blur(m,1));DEC=DECn;segC=null;QF=null;segAI='ok'})
+  PM=dropLoose(fillHoles(gfOk?m:blur(m,1)));DEC=DECn;closeGaps(PM);darkHem(PM);segC=null;QF=null;segAI='ok'})
  .catch(e=>{if(id===base){segAI='fout';segErr=String(e&&e.message||e).replace(/[<>&]/g,'').slice(0,90)}}).then(()=>{if(id===base){$('busy').classList.remove('on');$('busy').textContent='Bezig…';toast(segAI==='ok'?'✓ Persoon herkend':'Persoon niet herkend · gewone uitsnede wordt gebruikt',segAI==='ok'?2500:5000);drawPanel();drawGuide();schedule()}})}
 function toast(t,ms,fn){const b=$('toast'),h=$('hint'),off=()=>{b.classList.remove('on','act');b.onclick=null;if(h)h.style.visibility=''};b.textContent=t;b.classList.add('on');b.classList.toggle('act',!!fn);b.onclick=fn?e=>{e.stopPropagation();clearTimeout(b._t);off();fn()}:null;if(h)h.style.visibility='hidden';clearTimeout(b._t);b._t=setTimeout(off,ms)}
 /* the recognition got stuck (phone short of memory, or a hiccup while loading): throw it away and start a fresh one */
@@ -410,11 +410,11 @@ let fmErr='';
 /* two or more people in the photo: everybody keeps their own glam, hair and correction. The faces you are not working on are put into the photo itself (MF.org holds the untouched photo), so nothing is ever done twice */
 let MF=null,BAKE=0,askF=0;const FKEYS=['retouch','contour','makeup','sculpt','slim','light','hair'];
 const faceGet=()=>{const o={liner,lipc,lashL,wgA,wgL,wgB};for(const k of FKEYS)o[k]=S[k];return o},facePut=o=>{({liner,lipc,lashL,wgA,wgL,wgB}=o);for(const k of FKEYS)S[k]=o[k]},
- geoGet=()=>({PM,HAIR,VZ,OLDM,SURE,SUR2,DEC}),stale=()=>{HVO=null;PRE=null;segC=null;QF=null;LIKE=null};
+ geoGet=()=>({PM,HAIR,VZ,OLDM,SURE,SUR2,HGAP,DEC}),stale=()=>{HVO=null;PRE=null;segC=null;QF=null;LIKE=null};
 /* back to the untouched photo, without the work on the other faces */
 /* a selfie: your face fills much of the photo. So close by, full stage make-up looks fake, so there it is softer */
 const isSelfie=()=>!!F&&Math.max(F.fw,...FACES.map(x=>x.fw||0))>Math.max(W,H)*.18,softOn=()=>soft<0?isSelfie():soft===1;
-function unBake(){const h=S.hair;S.hair=0;hairVol();S.hair=h;if(MF&&MF.base===base){({R0,G0,B0}=MF.org);if(PM===MF.pm&&MF.geo.PM)({PM,HAIR,VZ,OLDM,SURE,SUR2,DEC}=MF.geo);stale()}MF=null}
+function unBake(){const h=S.hair;S.hair=0;hairVol();S.hair=h;if(MF&&MF.base===base){({R0,G0,B0}=MF.org);if(PM===MF.pm&&MF.geo.PM)({PM,HAIR,VZ,OLDM,SURE,SUR2,HGAP,DEC}=MF.geo);stale()}MF=null}
 function pickFace(f){const cur=FACES.find(x=>x.P===LMK);askF=0;if(!f||f===cur)return;if(segAI==='bezig'){toast('Even wachten: persoon herkennen is nog bezig',2500);return}
  if(cur)cur.set=faceGet();const want=f.set||Object.assign(faceGet(),{hair:0,slim:0,light:0});
  unBake();MF={base,org:{R0,G0,B0},geo:geoGet(),pm:PM};
@@ -1038,6 +1038,65 @@ function wand(x,y){if(!base||!R0)return;x=Math.round(x);y=Math.round(y);if(x<0||
 /* "Randen netjes": one sweep along every edge of you, taking away what looks like the old background (double edges, grey halo) */
 /* a small 'hole' of background inside you, with the same colour as what is around it (white top on a white wall) is part of you: close it.
    Real openings (between arm and body) show the wall, which differs from the skin or hair around them, so they stay open */
+/* below your waist, dark cloth in front of a wall in the shadow: the cut-out cannot see where the cloth ends and bites a piece out of it. The person models do see it: there their outline counts.
+   And a bit of skirting board that sticks out beside the cloth, where neither model sees you, goes */
+function darkHem(m){try{if(!VZ||VZ.length!==m.length||!SURE)return;let ya=-1,yb=0;for(let y=0;y<H;y+=4){let c=0;for(let x=0;x<W;x+=4)c+=SURE[y*W+x];if(c>3){if(ya<0)ya=y;yb=y}}if(ya<0)return;const y0=Math.round(ya+(yb-ya)*.45);if(y0>=H-8)return;
+ const q=Math.max(1,Math.round(Math.max(W,H)/700)),w=Math.ceil(W/q),h=Math.ceil(H/q),n=w*h,A=new Float32Array(n),V=new Float32Array(n),L=new Float32Array(n),OL=new Float32Array(n),OW=new Float32Array(n);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x,i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q);A[j]=m[i];V[j]=VZ[i];L[j]=lum(R0[i],G0[i],B0[i]);if(VZ[i]<.2){OW[j]=1;OL[j]=L[j]}}
+ const r=Math.max(3,Math.round(Math.max(w,h)/60)),l=blurD(OL,w,h,r),o=blurD(OW,w,h,r),Lb=blurD(L,w,h,1),VO=blurD(V.map(v=>v>.6?1:0),w,h,4),CW=new Float32Array(n),CL=new Float32Array(n);for(let j=0;j<n;j++)if(V[j]>.9&&A[j]>.9){CW[j]=1;CL[j]=L[j]}const cw=blurD(CW,w,h,r),cl=blurD(CL,w,h,r),B=new Float32Array(n),yq=y0/q;let c=0;
+ for(let y=Math.ceil(yq);y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;if(V[j]<.6||A[j]>.7||o[j]<.02||VO[j]<.45/* a thin spike */||cw[j]<.02||cl[j]>cw[j]*55/* a leg, an arm */)continue;const wl=l[j]/o[j];if(wl<75&&Lb[j]<wl*1.1+4&&Lb[j]<60){B[j]=1;c++}}
+ const S=c>n*.0006?blurD(B,w,h,2):null;
+ /* the bit that sticks out: light pieces the cut-out kept where both models see nothing */
+ const K=new Float32Array(n);let kc=0;if(S){const near=blurD(B,w,h,r*2);for(let y=Math.ceil(yq);y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;if(near[j]>.01&&V[j]<.25&&A[j]>.02){K[j]=1;kc++}}}
+ const KS=kc?blurD(K,w,h,1):null;if(!S)return;
+ for(let y=y0;y<H;y++){const yy=Math.min(h-1,(y/q)|0)*w;for(let x=0;x<W;x++){const j=yy+Math.min(w-1,(x/q)|0),i=y*W+x,v=VZ[i];if(S[j]>.02&&v>.3){const t=Math.min(1,S[j]*3)*sm(.3,.7,v);if(t>m[i])m[i]=t}else if(KS&&KS[j]>.02&&v<.3&&!SURE[i])m[i]*=1-Math.min(1,KS[j]*3)*sm(.3,.2,v)}}}catch(e){}}
+/* small openings that are all closed in: between locks of hair the old sky or wall peeped through, and a new background there looks like a hole: your own hair closes it.
+   And a spot where the lace of an umbrella fell away is lace again */
+function closeGaps(m){HGAP=null;try{if(!HAIR||HAIR.length!==m.length)return;const sc=Math.min(1,800/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc)),n=w*h,A=new Float32Array(n),L=new Float32Array(n),id=new Uint8Array(n),IX=(x,y)=>Math.min(H-1,((y+.5)/sc)|0)*W+Math.min(W-1,((x+.5)/sc)|0);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x,i=IX(x,y);A[j]=m[i];L[j]=lum(R0[i],G0[i],B0[i])}
+ const Lb=blurD(L,w,h,2),T=blurD(L.map((v,j)=>Math.abs(v-Lb[j])),w,h,2),st=new Int32Array(n),KH=new Float32Array(n),KL=new Float32Array(n);let ah=0,al=0;const BX=[];
+ for(let j0=0;j0<n;j0++){if(A[j0]>=.97||id[j0])continue;let a=0,b=0,open=0,mn=1,rn=0,rh=0,rl=0,l=0,tx=0;st[b++]=j0;id[j0]=1;
+  while(a<b){const j=st[a++],x=j%w,y=(j/w)|0;if(A[j]<mn)mn=A[j];l+=L[j];tx+=T[j];if(!x||!y||x===w-1||y===h-1)open=1;for(const k of [x?j-1:-1,x<w-1?j+1:-1,j-w,j+w])if(k>=0&&k<n){if(A[k]<.97){if(!id[k]){id[k]=1;st[b++]=k}}else{rn++;rh+=HAIR[IX(k%w,(k/w)|0)];rl+=L[k]}}}
+  if(open||b<12||b>n*.004||mn>.6||!rn)continue;
+  let a0=w,a1=0,b0=h,b1=0;if(rh/rn>.5)for(let k=0;k<b;k++){const x=st[k]%w,y=(st[k]/w)|0;if(x<a0)a0=x;if(x>a1)a1=x;if(y<b0)b0=y;if(y>b1)b1=y}
+  
+  if(rh/rn>.5&&b1-b0>(a1-a0)*1.5/* long and narrow, between two locks; a wide opening (your hand in your hair) is real */){ah=1;for(let k=0;k<b;k++)KH[st[k]]=1;BX.push({x0:Math.max(0,((a0-2)/sc)|0),x1:Math.min(W-1,((a1+3)/sc)|0),y0:Math.max(0,((b0-2)/sc)|0),y1:Math.min(H-1,((b1+3)/sc)|0)})}
+  else if(l/b<80&&rl/rn<80&&tx/b>4.5&&rh/rn<.1){al=1;for(let k=0;k<b;k++)KL[st[k]]=1}}
+ if(al){const S=blurD(KL,w,h,1);for(let y=0;y<H;y++){const yy=Math.min(h-1,(y*sc)|0)*w;for(let x=0;x<W;x++){const v=S[yy+Math.min(w-1,(x*sc)|0)];if(v>.02){const i=y*W+x;m[i]=Math.max(m[i],Math.min(1,v*4))}}}}
+ if(ah){const S=blurD(KH,w,h,1);HGAP=new Float32Array(W*H);HGAP.bx=BX;for(let y=0;y<H;y++){const yy=Math.min(h-1,(y*sc)|0)*w;for(let x=0;x<W;x++){const v=S[yy+Math.min(w-1,(x*sc)|0)];if(v<.02)continue;const i=y*W+x,t=Math.min(1,v*4);HGAP[i]=t;m[i]=Math.max(m[i],t)}}}}catch(e){}}
+/* fills those openings with the hair right beside it, as it looks in the finished picture; M says where the new background is */
+function fillGap(R,G,B,M){const g=HGAP;if(!g||g.length!==W*H||!HAIR||!g.bx)return;const rr=Math.max(3,Math.round(Math.max(W,H)/110)),pd=rr*3;
+ for(const bx of g.bx){const gw=bx.x1-bx.x0+1,x0=Math.max(0,bx.x0-gw-pd*2),x1=Math.min(W,bx.x1+gw+pd*2),y0=Math.max(0,bx.y0-pd),y1=Math.min(H,bx.y1+pd),w=x1-x0,h=y1-y0,n=w*h;if(n<9)continue;
+  const ok=new Float32Array(n),L=new Float32Array(n);let s=0,c=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y+y0)*W+x+x0,j=y*w+x;L[j]=lum(R[k],G[k],B[k]);if(g[k]<.02&&M[k]<.05&&HAIR[k]>.6){ok[j]=1;s+=L[j];c++}}if(c<20)continue;s/=c;
+  /* light specks of old sky at the rim of the opening are no hair */
+  for(let j=0;j<n;j++)if(ok[j]&&L[j]>s*1.45)ok[j]=0;
+  const bw=blurD(ok,w,h,rr),b2=blurD(ok,w,h,rr*3),ch=[R,G,B].map(P=>{const o=new Float32Array(n),v=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;v[j]=P[(y+y0)*W+x+x0];o[j]=v[j]*ok[j]}const a=blurD(o,w,h,rr),b=blurD(o,w,h,rr*3),m=new Float32Array(n);for(let j=0;j<n;j++){const q=Math.min(1,bw[j]*6),f=b2[j]>1e-3?b[j]/b2[j]:s;m[j]=bw[j]>1e-3?f+(a[j]/bw[j]-f)*q:f}return{m,v}});
+  /* the strands themselves: taken over from the lock right beside it, all from the same side so they run on */
+  const sh=gw+rr;let sl=0,sr=0;for(let y=bx.y0;y<=bx.y1;y++)for(let x=bx.x0;x<=bx.x1;x++){if(g[y*W+x]<.02)continue;const j=(y-y0)*w+x-x0;if(x-sh>=x0)sl+=ok[j-sh];if(x+sh<x1)sr+=ok[j+sh]}const d=sr>=sl?sh:-sh;
+  for(let y=Math.max(y0,bx.y0-rr);y<Math.min(y1,bx.y1+rr);y++)for(let x=Math.max(x0,bx.x0-rr);x<Math.min(x1,bx.x1+rr);x++){const i=y*W+x,t=g[i]*(UM&&UM[i]<0?1+UM[i]:1);if(t<.02)continue;const j=(y-y0)*w+x-x0,k=x+d>=x0&&x+d<x1&&ok[j+d]?j+d:-1,T=ch.map(c=>c.m[j]*.95+(k>=0?(c.v[k]-c.m[k])*.9:0));R[i]+=(T[0]-R[i])*t;G[i]+=(T[1]-G[i])*t;B[i]+=(T[2]-B[i])*t}}}
+/* a loose bit of the old background (a parasol pole, a shadow on the wall) that floats next to you is not you: away with it.
+   Hair, and everything that hangs together with you, stays */
+function dropLoose(m){if(!SURE||SURE.length!==m.length)return m;const sc=Math.min(1,800/Math.max(W,H)),w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc)),n=w*h,A=new Float32Array(n),id=new Int32Array(n),IX=(x,y)=>Math.min(H-1,((y+.5)/sc)|0)*W+Math.min(W-1,((x+.5)/sc)|0);let tot=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=m[IX(x,y)];A[y*w+x]=v;if(v>.5)tot++}
+ const st=new Int32Array(n),K=new Float32Array(n),small=[];let c=0,any=0;
+ /* a smooth faint shadow that hangs on to the edge: neither recognition saw it, and it has no threads like lace or a veil */
+ if(VZ&&VZ.length===m.length){const V=new Float32Array(n),L=new Float32Array(n),Z=new Float32Array(n);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x,i=IX(x,y);V[j]=VZ[i]>.25?1:0;L[j]=lum(R0[i],G0[i],B0[i])}
+  const Vb=blurD(V,w,h,2),Lb=blurD(L,w,h,2),T=blurD(L.map((v,j)=>Math.abs(v-Lb[j])),w,h,2);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;if(A[j]>.02&&A[j]<.8&&Vb[j]<.03&&T[j]<1.6&&(!HAIR||HAIR[IX(x,y)]<.1))Z[j]=1}
+  const zd=new Uint8Array(n),q=new Int32Array(n);for(let j0=0;j0<n;j0++){if(!Z[j0]||zd[j0])continue;let a=0,b=0;q[b++]=j0;zd[j0]=1;let mx=0;while(a<b){const j=q[a++],x=j%w;if(A[j]>mx)mx=A[j];for(const k of [x?j-1:-1,x<w-1?j+1:-1,j-w,j+w])if(k>=0&&k<n&&Z[k]&&!zd[k]){zd[k]=1;q[b++]=k}}
+   
+   if(b>=60&&mx>.12&&b<tot*.01){any=1;for(let k=0;k<b;k++)K[q[k]]=2}}}
+ for(let j0=0;j0<n;j0++){if(A[j0]<=.3||id[j0])continue;c++;let a=0,b=0;st[b++]=j0;id[j0]=c;let sure=0,hr=0;
+  while(a<b){const j=st[a++],x=j%w,y=(j/w)|0,i=IX(x,y);if(SURE[i])sure++;if(HAIR)hr+=HAIR[i];
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const k=Y*w+X;if(!id[k]&&A[k]>.3){id[k]=c;st[b++]=k}}}
+  
+  if(sure||b>tot*.006||hr/b>.12)continue;if(b<30){for(let k=0;k<b;k++)small.push(st[k]);continue}any=1;for(let k=0;k<b;k++)K[st[k]]=1}
+ if(!any)return m;
+ {const N=blurD(K.map(v=>v===1?1:0),w,h,Math.max(2,Math.round(Math.max(w,h)*.012)));for(const j of small)if(N[j]>.01)K[j]=1}
+ /* the faint rim around such a bit goes along, up to where you begin */
+ let fr=[];for(let j=0;j<n;j++)if(K[j])fr.push(j);for(let t=0;t<Math.round(Math.max(w,h)*.03)&&fr.length;t++){const nx=[];for(const j of fr){const x=j%w;for(const k of [x?j-1:-1,x<w-1?j+1:-1,j-w,j+w])if(k>=0&&k<n&&!K[k]&&!(A[k]>.3)&&A[k]>.012&&A[k]<=A[j]+.02){K[k]=1;nx.push(k)}}fr=nx}
+ const S=blurD(K,w,h,1);for(let y=0;y<H;y++){const yy=Math.min(h-1,(y*sc)|0);for(let x=0;x<W;x++){const j=yy*w+Math.min(w-1,(x*sc)|0);if(S[j]>.02&&(K[j]||!id[j])){const i=y*W+x;m[i]*=1-Math.min(1,S[j]*2.2)}}}
+ return m}
 function fillHoles(m){try{const q=2,w=Math.ceil(W/q),h=Math.ceil(H/q),N=w*h,bgc=new Uint8Array(N),lab=new Int32Array(N),cr=new Float32Array(N),cg=new Float32Array(N),cb=new Float32Array(N);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w+x;bgc[j]=m[i]<.5?1:0;cr[j]=R0[i];cg[j]=G0[i];cb[j]=B0[i]}
  const st=new Int32Array(N);let sp=0;
@@ -1069,7 +1128,7 @@ const preKey=()=>JSON.stringify([Object.keys(S).filter(k=>k!=='bg'&&k!=='ppl').m
    Your face, hands and clothes stay where they are. The photo and what was recognised move together, so a new background and the brush fit as well */
 let HVO=null;const VOLK=['PM','HAIR','VZ','OLDM','SURE','SUR2'];
 function hairVol(){const want=placed&&S.hair&&PM&&HAIR&&PM.length===W*H&&HAIR.length===W*H?S.hair:0;
- const get=()=>({R0,G0,B0,PM,HAIR,VZ,OLDM,SURE,SUR2,DEC}),set=o=>{({R0,G0,B0}=o);if(o.PM)({PM,HAIR,VZ,OLDM,SURE,SUR2,DEC}=o);segC=null;QF=null;LIKE=null;PRE=null};
+ const get=()=>({R0,G0,B0,PM,HAIR,VZ,OLDM,SURE,SUR2,HGAP,DEC}),set=o=>{({R0,G0,B0}=o);if(o.PM)({PM,HAIR,VZ,OLDM,SURE,SUR2,HGAP,DEC}=o);segC=null;QF=null;LIKE=null;PRE=null};
  if(HVO&&HVO.base!==base)HVO=null;
  if(HVO&&(HVO.lv!==want||HVO.now.PM!==PM)){const o=HVO.org;if(HVO.now.PM!==PM)set({R0:o.R0,G0:o.G0,B0:o.B0});else set(o);HVO=null}
  if(!want||HVO)return;
@@ -1102,6 +1161,7 @@ function hairVol(){const want=placed&&S.hair&&PM&&HAIR&&PM.length===W*H&&HAIR.le
  if(org.DEC){const D=org.DEC;for(const c of 'rgb'){const A=new Float32Array(W*H);for(let k=0;k<D.i.length;k++)A[D.i[k]]=D[c][k];org['_'+c]=A}}
  for(const k in org)if(k!=='DEC')now[k]=org[k]?org[k].slice():null;
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const mx=sg(dx,x/q,y/q),my=sg(dy,x/q,y/q);if(Math.abs(mx)<.05&&Math.abs(my)<.05)continue;const X=x+mx,Y=y+my;for(const k in now)if(now[k])now[k][i]=bl(org[k],X,Y)}
+ if(org.HGAP&&org.HGAP.bx)now.HGAP.bx=org.HGAP.bx.map(b=>{const p=Math.round(Math.max(W,H)*.08),o={x0:W,x1:-1,y0:H,y1:-1};for(let y=Math.max(0,b.y0-p);y<=Math.min(H-1,b.y1+p);y++)for(let x=Math.max(0,b.x0-p);x<=Math.min(W-1,b.x1+p);x++)if(now.HGAP[y*W+x]>.02){if(x<o.x0)o.x0=x;if(x>o.x1)o.x1=x;if(y<o.y0)o.y0=y;if(y>o.y1)o.y1=y}return o}).filter(b=>b.x1>=b.x0);
  now.DEC=null;if(org.DEC){const I=[],a=[],b=[],c=[];for(let i=0;i<W*H;i++)if(now._r[i]||now._g[i]||now._b[i]){I.push(i);a.push(now._r[i]);b.push(now._g[i]);c.push(now._b[i])}now.DEC={i:I,r:a,g:b,b:c};for(const c2 of 'rgb'){delete now['_'+c2];delete org['_'+c2]}}
  if(top5){/* fuller hair also looks deeper: a little more light and shade between the locks, richer colour */
   const A=blur(now.HAIR,Math.max(1,Math.round(e.rx*.02))),n2=W*H,L=new Float32Array(n2);for(let i=0;i<n2;i++)L[i]=lum(now.R0[i],now.G0[i],now.B0[i]);const LB=blur(L,Math.max(2,Math.round(e.rx*.11)));
@@ -1286,7 +1346,7 @@ const UMr=UM?UM.slice():null;
     let f=0;if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h)f=F.m.oval[ly*F.w+lx]}if(f>.05)continue;
     const d=Math.hypot(r-bR4[j]/k,g-bG4[j]/k,b-bB4[j]/k),w=(segM&&PM?(1-sm(5,12,d))*sm(.15,.5,m):(1-sm(14,30,d)))*Math.min(1,near[j]*4);if(w>0)Mb[i]=m+(1-m)*w}}}
   /* holes: old wall shut in by you (an arm on your hip, a hand on your waist): smooth, the colour of the wall around you, and fully surrounded by you */
-  if(sc2&&bgMode!=='vervagen'&&holes){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,mR=new Float32Array(n4),mG=new Float32Array(n4),mB=new Float32Array(n4),mW=new Float32Array(n4),L4=new Float32Array(n4),C=new Uint8Array(n4);
+  let SAT=null/* shiny black cloth, no gap and no veil */;if(sc2&&bgMode!=='vervagen'&&holes){const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,mR=new Float32Array(n4),mG=new Float32Array(n4),mB=new Float32Array(n4),mW=new Float32Array(n4),L4=new Float32Array(n4),C=new Uint8Array(n4);
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;L4[j]=lum(R0[i],G0[i],B0[i]);if(Mb[i]>.97){mW[j]=1;mR[j]=R0[i];mG[j]=G0[i];mB[j]=B0[i]}}
    const rb=Math.max(4,Math.round(Math.max(w4,h4)/6)),bR=blurD(mR,w4,h4,rb),bG=blurD(mG,w4,h4,rb),bB=blurD(mB,w4,h4,rb),bW=blurD(mW,w4,h4,rb),Ls=blurD(L4,w4,h4,1),Dv=new Float32Array(n4);
    for(let j=0;j<n4;j++)Dv[j]=Math.abs(L4[j]-Ls[j]);const TX=blurD(Dv,w4,h4,1);
@@ -1305,7 +1365,7 @@ const UMr=UM?UM.slice():null;
    const amin=Math.max(12,Math.round((e.rx*.35/q)**2)),amax=pa*.12,keep=new Uint8Array(n4);
    for(let j0=0;j0<n4;j0++){if(!C[j0]||lab[j0]>=0)continue;const cells=[j0];lab[j0]=j0;st.length=0;st.push(j0);
     while(st.length){const j=st.pop(),x=j%w4,y=(j/w4)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w4||Y>=h4)continue;const J=Y*w4+X;if(C[J]&&lab[J]<0){lab[J]=j0;cells.push(J);st.push(J)}}}
-    let c2=0,ed=0,en=0;for(const j of cells)c2+=C2[j];/* a real gap has a hard edge all around, the shine on satin fades out */if(c2){for(const j of cells){const x=j%w4,y=(j/w4)|0,lw=lum(cR[j],cG[j],cB[j])/Math.max(1e-3,cW[j])+1;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w4||Y>=h4)continue;const J=Y*w4+X;if(!C[J]){ed+=(L4[j]-L4[J])/lw;en++}}}if(!en||ed/en<.3){for(const j of cells)C2[j]=0;if(c2>cells.length*.5)continue}}if(cells.length>=(c2>cells.length*.5?Math.max(10,amin*.45):amin)&&cells.length<=amax)for(const j of cells)keep[j]=1}
+    let c2=0,ed=0,en=0;for(const j of cells)c2+=C2[j];/* a real gap has a hard edge all around, the shine on satin fades out */if(c2){for(const j of cells){const x=j%w4,y=(j/w4)|0,lw=lum(cR[j],cG[j],cB[j])/Math.max(1e-3,cW[j])+1;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w4||Y>=h4)continue;const J=Y*w4+X;if(!C[J]){ed+=(L4[j]-L4[J])/lw;en++}}}if(!en||ed/en<.3){for(const j of cells)C2[j]=0;if(c2>cells.length*.5)continue}}else if(SUR2&&SURE){/* black satin with a soft shine, where both models are sure of you: cloth, not a gap */let su=0,da=0,ea=0,en2=0;for(const j of cells){const x=j%w4,y=(j/w4)|0,i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),lw=lum(bR[j],bG[j],bB[j])/Math.max(1e-3,bW[j])+1;su+=SURE[i]?1:0;da+=L4[j]/lw;for(const [dx,dy] of [[2,0],[-2,0],[0,2],[0,-2]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w4||Y>=h4)continue;const J=Y*w4+X;if(!C[J]){ea+=Math.abs(L4[j]-L4[J])/lw;en2++}}}const cn=cells.length; if(su>cn*.9&&da<cn*.8&&en2&&ea/en2<.16){if(!SAT)SAT=new Uint8Array(n4);for(const j of cells){const x=j%w4,y=(j/w4)|0;for(let Y=Math.max(0,y-2);Y<=Math.min(h4-1,y+2);Y++)for(let X=Math.max(0,x-2);X<=Math.min(w4-1,x+2);X++)SAT[Y*w4+X]=1}continue}}if(cells.length>=(c2>cells.length*.5?Math.max(10,amin*.45):amin)&&cells.length<=amax)for(const j of cells)keep[j]=1}
    const KB=blurD(Float32Array.from(keep),w4,h4,1),KC=blurD(Float32Array.from(keep,(v,j)=>v&&C2[j]?1:0),w4,h4,1);
    for(let y=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++){const j=y4*w4+Math.min(w4-1,(x/q)|0);if(KB[j]<.05)continue;const i=y*W+x,m=Mb[i];if(m>.97)continue;if(WW&&KP[i])continue;
     const w=Math.min(1,KB[j]*1.6)*hc(j,i),w2=KC[j]>.05?Math.min(1,KC[j]*2.2)*h2(j,i):0,ww=Math.max(w,w2);if(ww>.01)Mb[i]=m+(1-m)*ww}}}
@@ -1412,7 +1472,7 @@ const UMr=UM?UM.slice():null;
    /* a small gap in what counts as hair (a patch of veil inside it) goes with the hair around it, so the veil does not get a light spot */
    const HB=HAIR?blurD(HAIR,W,H,Math.max(3,Math.round(e.rx*.2))):null;
    const see=(r,g,b,l,br,bg,bb)=>{const bq=br*br+bg*bg+bb*bb+1,tp=Math.max(0,Math.min(1,(r*br+g*bg+b*bb)/bq)),res=Math.hypot(r-tp*br,g-tp*bg,b-tp*bb)/(l+12);return[tp*sm(.22,.1,res)*sm(.3,.5,tp)*(1-sm(.78,.92,tp)),res]};
-   for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const m=Mb[i];if(m>.95)continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=sW[j];if(k<.05)continue;
+   for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const m=Mb[i];if(m>.95)continue;const j=y4*w4+Math.min(w4-1,(x/q)|0),k=sW[j];if(k<.05||SAT&&SAT[j])continue;
     if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
     const pv=e.L(x,y)[1],posN=sm(.03,.15,NB[j]),pos=(1-sm(5.5,7,pv))*posN;/* bare wall seen through a net counts all the way down to your knees */
     let br=sR[j]/k,bg=sG[j]/k,bb=sB[j]/k;const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b)+1;
@@ -1437,22 +1497,22 @@ const UMr=UM?UM.slice():null;
     for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(VZ[i]<.12){oW[j]=1;oL[j]=lum(R0[i],G0[i],B0[i])}}
     const bL=blurD(oL,w4,h4,k),bW=blurD(oW,w4,h4,k),Z=blurD(VZ,W,H,3),LB=(()=>{const t=new Float32Array(n);for(let i=0;i<n;i++)t[i]=lum(R0[i],G0[i],B0[i]);return blurD(t,W,H,Math.max(3,Math.round(e.rx*.07)))})(),rs=blurD(R0,W,H,2),gs=blurD(G0,W,H,2),L1=new Float32Array(n);for(let i=0;i<n;i++)L1[i]=lum(R0[i],G0[i],B0[i]);const Ls=blurD(L1,W,H,1);
     for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){if(Mb[i]<.05)continue;const pv=e.L(x,y)[1],z=sm(.18,.4,Z[i]),zs=sm(.8,.95,Z[i]),ps=sm(-.9,-.4,pv)*(1-sm(3+zs*2,3.8+zs*2,pv));if(ps<.02)continue;if(z<.02)continue;
-     const j=Math.min(h4-1,(y/q)|0)*w4+Math.min(w4-1,(x/q)|0);if(bW[j]<.004)continue;const lw=bL[j]/bW[j];if(lw<35)continue;
-     let t=(.5*L1[i]+.5*Ls[i])/lw;/* a glitter in the cloth, in the shadow as light as the wall: the cloth around it counts */t+=zs*(Math.min(t,LB[i]/lw)-t);let a=(1-t)*sm(.92,.78,t)*z*ps*sm(1.3,1.16,(rs[i]+6)/(gs[i]+6));if(UM&&UM[i]<0)a*=1-Math.min(1,-UM[i]*1.5);a=Math.min(.93,a);
+     const j=Math.min(h4-1,(y/q)|0)*w4+Math.min(w4-1,(x/q)|0);if(bW[j]<.004)continue;const lw=bL[j]/bW[j];if(lw<35)continue;const lf=sm(35,62,lw)/* fades out on a dark wall, no hard line */;
+     let t=(.5*L1[i]+.5*Ls[i])/lw;/* a glitter in the cloth, in the shadow as light as the wall: the cloth around it counts */t+=zs*(Math.min(t,LB[i]/lw)-t);let a=(1-t)*sm(.92,.78,t)*z*ps*lf*sm(1.3,1.16,(rs[i]+6)/(gs[i]+6));if(UM&&UM[i]<0)a*=1-Math.min(1,-UM[i]*1.5);a=Math.min(.93,a);
      const m=Mb[i],nm=Math.min(m,1-a);if(m-nm<.01)continue;const o=1-nm,c=(1-m)/o;R[i]=R[i]*c;G[i]=G[i]*c;B[i]=B[i]*c;Mb[i]=nm;vsk(i)}}}
   /* lace hanging beside you (dark clothes): black lace over the old wall lets through as much wall light as you see in it,
      so the share of light decides how much of the new background shows through; threads stay dark, holes become the new background */
-  if(veil&&lace&&sc2&&bgMode!=='vervagen'){let vc=0;if(F&&VZ&&VZ.length===n)for(let i=0;i<n&&i<(F.y0+F.h*2.2)*W;i++)vc+=VT[i];/* a veil against a wall in the shadow: cloth and wall are about as dark there, so a glitter looks like a hole. The cloth around it counts then, and it stays a bit denser */const LS=vc>e.rx*e.rx*1.8?(()=>{const t=new Float32Array(n);for(let i=0;i<n;i++)t[i]=lum(R0[i],G0[i],B0[i]);return blurD(t,W,H,Math.max(3,Math.round(e.rx*.08)))})():null;const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4),pL=new Float32Array(n4),pW=new Float32Array(n4);
+  if(veil&&lace&&sc2&&bgMode!=='vervagen'){const PB=PM&&VZ&&PM.length===n&&VZ.length===n?blurD(PM,W,H,Math.max(2,Math.round(Math.max(W,H)/400))):null;let vc=0;if(F&&VZ&&VZ.length===n)for(let i=0;i<n&&i<(F.y0+F.h*2.2)*W;i++)vc+=VT[i];/* a veil against a wall in the shadow: cloth and wall are about as dark there, so a glitter looks like a hole. The cloth around it counts then, and it stays a bit denser */const SD=vc<=e.rx*e.rx*1.8&&SURE&&SURE.length===n?blurD(SURE,W,H,Math.max(3,Math.round(e.rx*.1))):null/* no veil: a shine in the middle of black clothes is cloth, not a hole */;const LS=vc>e.rx*e.rx*1.8?(()=>{const t=new Float32Array(n);for(let i=0;i<n;i++)t[i]=lum(R0[i],G0[i],B0[i]);return blurD(t,W,H,Math.max(3,Math.round(e.rx*.08)))})():null;const q=4,w4=Math.max(2,Math.ceil(W/q)),h4=Math.max(2,Math.ceil(H/q)),n4=w4*h4,oR=new Float32Array(n4),oG=new Float32Array(n4),oB=new Float32Array(n4),oW=new Float32Array(n4),pL=new Float32Array(n4),pW=new Float32Array(n4);
    for(let y=0;y<h4;y++)for(let x=0;x<w4;x++){const i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),j=y*w4+x;if(Mb[i]>.95){oW[j]=1;oR[j]=R0[i];oG[j]=G0[i];oB[j]=B0[i]}else if(Mb[i]<.3){pW[j]=1;pL[j]=lum(R0[i],G0[i],B0[i])}}
    const r2=Math.max(3,Math.round(Math.max(w4,h4)/40)),tR=blurD(oR,w4,h4,r2),tG=blurD(oG,w4,h4,r2),tB=blurD(oB,w4,h4,r2),tW=blurD(oW,w4,h4,r2),rp=Math.max(3,Math.round(e.rx*.6/q)),sL=blurD(pL,w4,h4,rp),sP=blurD(pW,w4,h4,rp);
    const c=v=>Math.max(0,Math.min(255,v));
    for(let y=0,i=0;y<H;y++){const y4=Math.min(h4-1,(y/q)|0);for(let x=0;x<W;x++,i++){const m=Mb[i],j=y4*w4+Math.min(w4-1,(x/q)|0),k=tW[j];if(k<.04||sP[j]<.05)continue;
     const z=sm(.04,.2,k)*sm(75,50,sL[j]/sP[j])*Math.min(1,sP[j]*4)*sm(2,3,e.L(x,y)[1]);if(z<.02)continue;
     if(F){const lx=x-F.x0,ly=y-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h&&F.m.oval[ly*F.w+lx]>.05)continue}
-    if(HAIR&&HAIR[i]>.5)continue;if(UM&&UM[i]>.05)continue;
-    const wr=tR[j]/k,wg=tG[j]/k,wb=tB[j]/k,lw=lum(wr,wg,wb);if(lw<18)continue;
+    if(HAIR&&HAIR[i]>.5)continue;if(UM&&UM[i]>.05)continue;if(m>.97&&PB&&PB[i]<.02&&VZ[i]<.2)continue/* wall in the shadow where neither model sees you is not lace */;
+    const wr=tR[j]/k,wg=tG[j]/k,wb=tB[j]/k,lw=lum(wr,wg,wb);if(lw<18)continue;const lf=VZ?1-(1-sm(22,48,lw))*sm(.3,.7,VZ[i]):1/* in front of a dark wall you cannot see what is a hole: no hard line there */;
     const r=R0[i],g=G0[i],b=B0[i],l=lum(r,g,b),rho=l/lw;if(rho>1.25)continue;if(r>g*1.15&&r>b*1.25&&l>50)continue;const gw=LS&&(wg+5)/(wb+5)>1.08?1-sm(.8,.95,VZ[i])*sm(.1,.2,rho)*sm(1.12,1.0,(g+5)/(b+5)):1/* a bluish shine on a glove is not the olive wall */;if(gw<.02)continue;
-    const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8)),wc=rho<.5?1:sm(.35,.15,cd),wt=z*wc*gw;if(wt<.02)continue;
+    const cd=Math.hypot(r/(l+8)-wr/(lw+8),g/(l+8)-wg/(lw+8),b/(l+8)-wb/(lw+8)),wc=rho<.5?1:sm(.35,.15,cd),wt=z*wc*gw*lf*(SD?1-sm(.85,.98,SD[i]):1);if(wt<.02)continue;
     const ds=LS?sm(85,65,lw)*sm(.7,.95,VZ[i]):0,rh=ds?rho+ds*(Math.min(rho,.75*LS[i]/lw+.25*Math.min(rho,1))-rho):rho,nm=m+(Math.min(1,sm(.15,.95,rh))*(1-.35*ds)-m)*wt;if(Math.abs(nm-m)<.01)continue;
     if(nm>.995){Mb[i]=1;continue}/* the thread colour: only the wall's light is taken out, so it gets darker but never brighter or more colourful */const f=Math.max(0,Math.min(1,(l-nm*lw)/((1-nm)*(l+1))));R[i]=r*f;G[i]=g*f;B[i]=b*f;Mb[i]=nm}}}
   /* a light rim of the old backdrop around you (white studio cloth): where the edge has the colour of the old wall close by, it becomes background */
@@ -1661,6 +1721,7 @@ const UMr=UM?UM.slice():null;
   /* white clothes stay white: the colour of the new background does not tint them (pink on the heath, green in a garden) */
   if(sc2&&!moveOn()){for(let i=0;i<W*H;i++){if(VSF[i])continue;const p=1-Mb[i];if(p<.85)continue;const r0=R0[i],g0=G0[i],b0=B0[i],l0=lum(r0,g0,b0);if(l0<150)continue;const mx=Math.max(r0,g0,b0),st=(mx-Math.min(r0,g0,b0))/(mx+1),w=sm(150,180,l0)*sm(.09,.04,st)*sm(.85,.98,p);if(w<.02)continue;
    const k=lum(R[i],G[i],B[i])/(l0+.5);R[i]+=(r0*k-R[i])*w;G[i]+=(g0*k-G[i])*w;B[i]+=(b0*k-B[i])*w}}
+  if(HGAP)fillGap(R,G,B,Mb);
   /* one shared grain over everything, so you and the photo feel like one picture */
   if(sc2&&fuse&&!lite){const gA=[0,2.2,3.4,4.6][fuse];if(!GRAIN||GRAIN.length!==n){const cs=Math.max(1,Math.round(Math.max(W,H)/1400)),hsh=(a,b)=>{let h=(a*374761393+b*668265263+77)|0;h=(h^(h>>>13))*1274126177;return((h^(h>>>16))>>>0)/4294967296-.5};
     GRAIN=new Float32Array(n);for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)GRAIN[i]=2*(hsh((x/cs)|0,(y/cs)|0)+.5*hsh(x+11,y+5))}
