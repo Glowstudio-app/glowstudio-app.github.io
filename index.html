@@ -1077,10 +1077,10 @@ function hairVol(){const want=placed&&S.hair&&PM&&HAIR&&PM.length===W*H&&HAIR.le
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x,i=Math.min(H-1,y*q)*W+Math.min(W-1,x*q),a=HAIR[i],p=PM[i];hr[j]=Math.min(a,1)*(p>.3?1:0);bg[j]=1-p;let ov=0;if(F){const lx=x*q-F.x0,ly=y*q-F.y0;if(lx>=0&&ly>=0&&lx<F.w&&ly<F.h)ov=F.m.oval[(ly|0)*F.w+(lx|0)]}ot[j]=(p>.5&&a<.4)||ov>.15?1:0}
  /* the edge between hair and background, spread out so the push fades slowly to both sides */
  const r1=Math.max(1,Math.round(ur*.1)),a1=blurD(hr,w,h,r1),b1=blurD(bg,w,h,r1),E=new Float32Array(n);for(let j=0;j<n;j++)E[j]=Math.min(1,a1[j]*b1[j]*4.2);
- const top5=want>4,amt=[0,.05,.1,.15,.2,.5][want],r2=Math.max(2,Math.round(ur*(.13+Math.min(amt,.27)*.45))),E2=blurD(E,w,h,r2);let mx=0;
+ const top5=want>4,amt=[0,.05,.1,.15,.2,0.5][want],r2=Math.max(2,Math.round(ur*(.13+Math.min(amt,.27)*.45))),E2=blurD(E,w,h,r2);let mx=0;
  const DX=new Float32Array(n),DY=new Float32Array(n);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;if(E2[j]<.01)continue;const [u,v]=e.L(x*q,y*q);if(Math.hypot(u,v)>3.6)continue;
-  const vy=Math.min(v,0)*.75,dl=Math.hypot(u,vy)||1,ws=top5?sm(-1.7,-.35,v)*0.8+.2:sm(-1.5,-.15,v)*.9+.1,k=amt*sm(.02,.42,E2[j])*ws*(1-sm(top5?1.8:1.5,top5?3.2:2.6,v)),du=u/dl*k,dv=vy/dl*k*.5,p0=e.G(u,v),p1=e.G(u-du,v-dv);DX[j]=p1[0]-p0[0];DY[j]=p1[1]-p0[1]}
+  const vy=Math.min(v,0)*.75,dl=Math.hypot(u,vy)||1,ws=top5?sm(-1.7,-.35,v)*0.70+0.3:sm(-1.5,-.15,v)*.9+.1,k=amt*sm(.02,top5?0.25:.42,E2[j])*ws*(1-sm(top5?.95:1.5,top5?1.9:2.6,v)),du=u/dl*k,dv=vy/dl*k*.5,p0=e.G(u,v),p1=e.G(u-du,v-dv);DX[j]=p1[0]-p0[0];DY[j]=p1[1]-p0[1]}
  /* skin and clothes hold still */
  if(top5){/* loose specks on the outline are no skin */const o=blurD(ot,w,h,Math.max(1,Math.round(Math.max(W,H)/256*.8/q)));for(let j=0;j<n;j++)if(o[j]<.35)ot[j]=0}
  const ds=new Float32Array(n);for(let j=0;j<n;j++)ds[j]=ot[j]?0:1e4;
@@ -1088,8 +1088,14 @@ function hairVol(){const want=placed&&S.hair&&PM&&HAIR&&PM.length===W*H&&HAIR.le
  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const j=y*w+x;let d=ds[j];if(x<w-1)d=Math.min(d,ds[j+1]+1);if(y<h-1){d=Math.min(d,ds[j+w]+1);if(x)d=Math.min(d,ds[j+w-1]+1.41);if(x<w-1)d=Math.min(d,ds[j+w+1]+1.41)}ds[j]=d}
  if(top5){/* the recognition is coarse on a small face: iron out its little steps, or the outline of your hair gets wavy */const rs=Math.max(1,Math.round(Math.max(W,H)/256*1.2/q)),A=new Float32Array(n),lim=ur*2.5;for(let j=0;j<n;j++)A[j]=Math.min(ds[j],lim);const D=blurD(A,w,h,rs);for(let j=0;j<n;j++)ds[j]=Math.max(0,D[j]-rs*.6)}
  /* the closer to your face, the less it may move: a thin lock is never smeared out */
- const hold=(A,B)=>{for(let j=0;j<n;j++){const m=Math.hypot(A[j],B[j]);if(m<.01)continue;const c=(top5?.5:.36)*Math.max(0,ds[j]-1)*q,k=c/Math.pow(Math.pow(c,3)+Math.pow(m,3),1/3);A[j]*=k;B[j]*=k}};hold(DX,DY);
- const r3=Math.max(1,Math.round(ur*(top5?.14:.05)))/* the fullest setting: wider and smoother, so the outline of your hair stays one flowing line */,dx=blurD(DX,w,h,r3),dy=blurD(DY,w,h,r3),now={};hold(dx,dy);
+ const hold=(A,B)=>{for(let j=0;j<n;j++){const m=Math.hypot(A[j],B[j]);if(m<.01)continue;const c=(top5?0.6:.36)*Math.max(0,ds[j]-1)*q,k=c/Math.pow(Math.pow(c,3)+Math.pow(m,3),1/3);A[j]*=k;B[j]*=k}};
+ /* spread the stretch evenly through the lock: nowhere more than about twice, so no strand is smeared out */
+ const even=(A,B)=>{const M=new Float32Array(n),D=new Float32Array(n).fill(0),s1=.5*q,s2=s1*1.41,pass=(a,f)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;let d=a[j];if(x)d=f(d,a[j-1],s1);if(y){d=f(d,a[j-w],s1);if(x)d=f(d,a[j-w-1],s2);if(x<w-1)d=f(d,a[j-w+1],s2)}a[j]=d}
+   for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const j=y*w+x;let d=a[j];if(x<w-1)d=f(d,a[j+1],s1);if(y<h-1){d=f(d,a[j+w],s1);if(x)d=f(d,a[j+w-1],s2);if(x<w-1)d=f(d,a[j+w+1],s2)}a[j]=d}};
+  for(let j=0;j<n;j++)M[j]=Math.hypot(A[j],B[j]);pass(M,(d,o,s)=>Math.max(d,o-s));for(let j=0;j<n;j++){const c=.5*Math.max(0,ds[j]-1)*q;if(M[j]>.01&&c<M[j]*6)M[j]*=c/Math.pow(Math.pow(c,3)+Math.pow(M[j],3),1/3)}pass(M,(d,o,s)=>Math.min(d,o+s));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x;if(M[j]<.01){A[j]=B[j]=0;continue}const [u,v]=e.L(x*q,y*q),vy=Math.min(v,0)*.75,p0=e.G(u,v),p1=e.G(u-u*.02,v-vy*.01),X=p1[0]-p0[0],Y=p1[1]-p0[1],l=Math.hypot(X,Y)||1;A[j]=X/l*M[j];B[j]=Y/l*M[j]}};
+ if(top5)even(DX,DY);else hold(DX,DY);
+ const r3=Math.max(1,Math.round(ur*(top5?0.09:.05)))/* the fullest setting: wider and smoother, so the outline of your hair stays one flowing line */,dx=blurD(DX,w,h,r3),dy=blurD(DY,w,h,r3),now={};hold(dx,dy);
  const sg=(A,x,y)=>{const X=Math.min(w-1.001,x),Y=Math.min(h-1.001,y),x0=X|0,y0=Y|0,fx=X-x0,fy=Y-y0,j=y0*w+x0,x1=x0<w-1?1:0,y1=y0<h-1?w:0;return (A[j]*(1-fx)+A[j+x1]*fx)*(1-fy)+(A[j+y1]*(1-fx)+A[j+y1+x1]*fx)*fy},
   bl=(A,x,y)=>{x=x<0?0:x>W-1?W-1:x;y=y<0?0:y>H-1?H-1:y;const x0=x|0,y0=y|0,x1=x0<W-1?x0+1:x0,y1=y0<H-1?y0+1:y0,fx=x-x0,fy=y-y0;return (A[y0*W+x0]*(1-fx)+A[y0*W+x1]*fx)*(1-fy)+(A[y1*W+x0]*(1-fx)+A[y1*W+x1]*fx)*fy};
  /* the clean-up of the hair edge moves along too */
@@ -1097,6 +1103,10 @@ function hairVol(){const want=placed&&S.hair&&PM&&HAIR&&PM.length===W*H&&HAIR.le
  for(const k in org)if(k!=='DEC')now[k]=org[k]?org[k].slice():null;
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const mx=sg(dx,x/q,y/q),my=sg(dy,x/q,y/q);if(Math.abs(mx)<.05&&Math.abs(my)<.05)continue;const X=x+mx,Y=y+my;for(const k in now)if(now[k])now[k][i]=bl(org[k],X,Y)}
  now.DEC=null;if(org.DEC){const I=[],a=[],b=[],c=[];for(let i=0;i<W*H;i++)if(now._r[i]||now._g[i]||now._b[i]){I.push(i);a.push(now._r[i]);b.push(now._g[i]);c.push(now._b[i])}now.DEC={i:I,r:a,g:b,b:c};for(const c2 of 'rgb'){delete now['_'+c2];delete org['_'+c2]}}
+ if(top5){/* fuller hair also looks deeper: a little more light and shade between the locks, richer colour */
+  const A=blur(now.HAIR,Math.max(1,Math.round(e.rx*.02))),n2=W*H,L=new Float32Array(n2);for(let i=0;i<n2;i++)L[i]=lum(now.R0[i],now.G0[i],now.B0[i]);const LB=blur(L,Math.max(2,Math.round(e.rx*.11)));
+  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const a=sm(.55,.95,A[i])*Math.min(1,now.PM[i]);if(a<.01)continue;const [u,v]=e.L(x,y),f=a*(1-sm(3,4,Math.hypot(u,v*.8)))*1.0;if(f<.01)continue;
+   const l=L[i],d=Math.max(-26,Math.min(20,l-LB[i])),nl=Math.max(0,l*(1-.13*f)+d*.3*f),k=nl/(l+1e-3),st=1+.14*f;for(const c of ['R0','G0','B0']){const q=now[c][i];now[c][i]=Math.max(0,Math.min(255,(l+(q-l)*st)*k))}}}
  HVO={base,lv:want,org,now};set(now)}
 function render0(){hairVol();BC=null;bcPend=0;VEILP=0;
  var samp=(A,x,y)=>{x=x<0?0:x>W-1?W-1:x;y=y<0?0:y>H-1?H-1:y;const x0=x|0,y0=y|0,x1=Math.min(x0+1,W-1),y1=Math.min(y0+1,H-1),fx=x-x0,fy=y-y0,a=A[y0*W+x0],b=A[y0*W+x1],c=A[y1*W+x0],d=A[y1*W+x1];return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy};/* always ready, also when you save right after gumming with yourself moved */
